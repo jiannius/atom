@@ -64,6 +64,16 @@ describe('tiptap', function () {
             ->toContain("uploadMultiple('_editor.images'")
             ->toContain('type="file"');
     });
+
+    // #296: each upload replaces _editor.images. The hook swaps the uploads for preview url strings, so an
+    // append (Livewire's default) would stack the next upload on those strings and re-insert earlier images.
+    it('uploads without appending to what _editor.images already holds (#296)', function () {
+        $html = renderBlade('<atom:tiptap wire:model="body" />');
+
+        // files, finish, error, progress, cancel, then append = false
+        expect(preg_replace('/\\s+/', ' ', html_entity_decode($html)))
+            ->toContain("this.finish(), false, )");
+    });
 });
 
 describe('tiptap.chat', function () {
