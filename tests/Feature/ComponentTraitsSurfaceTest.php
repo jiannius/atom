@@ -490,6 +490,7 @@ function uploadEditorImage(\Livewire\Features\SupportTesting\Testable $test, str
     $test->call('_finishUpload', '_editor.images', $hashes, true, $append);
 }
 
+// Documents the server contract of the toolbar's append = false; the toolbar itself is guarded in TiptapTest.
 it('echoes one fresh preview url for each of two uploads on one mounted component (#296)', function () {
     \Illuminate\Support\Facades\Storage::fake('local');
     config()->set('livewire.temporary_file_upload.disk', 'local');

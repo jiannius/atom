@@ -72,7 +72,7 @@ describe('tiptap', function () {
 
         // files, finish, error, progress, cancel, then append = false
         expect(preg_replace('/\\s+/', ' ', html_entity_decode($html)))
-            ->toContain("this.finish(), false, )");
+            ->toMatch('/this\\.finish\\(\\),\\s*false,?\\s*\\)/');
     });
 });
 
