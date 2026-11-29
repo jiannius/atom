@@ -26,6 +26,7 @@ function editorUploadHash(string $name): string
     return (new FileUploadController)->validateAndStore([UploadedFile::fake()->image($name)], FileUploadConfiguration::disk())[0];
 }
 
+// documents the replace contract the toolbar relies on (append = false); it passes without the fix too
 it('gives one fresh url for each upload when the toolbar replaces instead of appending', function () {
     $test = Livewire::test(TableFixture::class);
 
