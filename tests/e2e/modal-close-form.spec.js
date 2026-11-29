@@ -2,11 +2,12 @@ import { test, expect } from '@playwright/test'
 import { open } from './controls-helpers.js'
 
 // The modal's close button, with an <atom:form> in the dialog (#293). The form is `relative` and the button's wrapper is `absolute`, both with
-// `z-index: auto`, so the form (later in the document) painted over the button: a real click landed on the form and the dialog stayed open, while
-// Escape and a script `.click()` still worked, which is why nothing caught it. With `inset` the form covers the button; without it the form's
-// corner overlaps the button's centre. These click with the pointer (no `force`, no dispatched event, no script click): Playwright's actionability
-// check also refuses a target that something else is over, so the test fails until the button is the topmost thing at its own centre.
-// The rig has no Tailwind, so the `absolute` and `z-10` come from the consumer builds (`node tests/consumer/build.mjs`).
+// `z-index: auto`, so they stack in document order: the wrapper must stay after the slot (or get stacking of its own), or the form paints over the
+// button, a real click lands on the form and the dialog stays open, while Escape and a script `.click()` still work, which is why a test using
+// either would not notice. With `inset` the form covers the button; without it the form's corner overlaps the button's centre. These click with
+// the pointer (no `force`, no dispatched event, no script click): Playwright's actionability check also refuses a target that something else is
+// over, and the spec asserts the button is the topmost thing at its own centre.
+// The rig has no Tailwind, so `absolute` comes from the consumer builds (`node tests/consumer/build.mjs`).
 
 const settle = (locator) => locator.evaluate((el) => Promise.all(el.getAnimations().map((a) => a.finished.catch(() => null))))
 

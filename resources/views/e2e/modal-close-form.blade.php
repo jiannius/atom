@@ -1,6 +1,6 @@
 @php
 // <atom:modal> holding an <atom:form>, opened on load: ?inset=1 (no padding: the form covers the close button), ?slide=1 (a slide-over), ?tw=floor|latest.
-// The form is `relative`, and the close button's wrapper comes first in paint order unless it has a z-index of its own (#293).
+// The form is `relative`, so the close button's wrapper must stay after the slot (or get stacking of its own), or the form paints over it (#293).
 $tw = in_array(request()->query('tw'), ['floor', 'latest'], true) ? request()->query('tw') : 'latest';
 $inset = request()->query('inset') === '1';
 @endphp
