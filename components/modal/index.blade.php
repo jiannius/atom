@@ -108,7 +108,7 @@ x-on:keydown.escape.stop.prevent="escapeClose"
 @if ($dismissible) x-on:click="backdropClick" @endif
 {{ $attributes->class($classes) }}>
     @if ($closeable)
-        <div class="absolute top-0 end-0 mt-4 me-4">
+        <div class="absolute top-0 end-0 z-10 mt-4 me-4">
             <button
             type="button"
             aria-label="{{ t('Close') }}"
