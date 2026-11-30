@@ -47,7 +47,7 @@ class AsTiptapContent implements CastsAttributes
         }
 
         if (! is_string($value)) {
-            $value = json_encode($value);
+            $value = json_encode($value, JSON_UNESCAPED_SLASHES);
         }
 
         $doc = json_decode($value, true);
@@ -73,7 +73,7 @@ class AsTiptapContent implements CastsAttributes
             }
         });
 
-        return json_encode($doc);
+        return json_encode($doc, JSON_UNESCAPED_SLASHES);
     }
 
     /**

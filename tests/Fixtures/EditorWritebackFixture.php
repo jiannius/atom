@@ -1,0 +1,54 @@
+<?php
+
+namespace Jiannius\Atom\Tests\Fixtures;
+
+use Jiannius\Atom\Traits\AtomComponent;
+use Livewire\Component;
+
+/**
+ * An editor whose save converts the document through the cast and writes the converted value back to the
+ * property, as a host does to swap the temporary image URLs for the stored ones. `replace()` is a change
+ * the server makes on its own (a form reset, another record loaded).
+ */
+class EditorWritebackFixture extends Component
+{
+    use AtomComponent;
+
+    public ?string $body = null;
+
+    public ?string $saved = null;
+
+    public int $saves = 0;
+
+    /**
+     * Store the document the way a model would, then hand the stored value back to the editor.
+     */
+    public function save(): void
+    {
+        $model = new EditorWritebackModel;
+        $model->body = $this->body;
+
+        $this->saved = $model->body;
+        $this->body = $model->body;
+        $this->saves++;
+    }
+
+    /**
+     * Load a different document, which the browser did not send.
+     */
+    public function replace(): void
+    {
+        $this->body = json_encode([
+            'type' => 'doc',
+            'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'Loaded by the server']]]],
+        ]);
+    }
+
+    /**
+     * Render the fixture view.
+     */
+    public function render()
+    {
+        return view('atom-test::editor-writeback');
+    }
+}

@@ -1,0 +1,11 @@
+<div class="space-y-4">
+    <atom:tiptap wire:model="body" toolbar="basic" />
+
+    <div>
+        <atom:button wire:click="save" data-save>Save</atom:button>
+        <atom:button wire:click="replace" data-replace>Replace</atom:button>
+        Saves: <span data-saves>{{ $saves }}</span>
+    </div>
+
+    <pre data-saved>{{ $saved }}</pre>
+</div>
