@@ -18,6 +18,11 @@ class EditorWritebackFixture extends Component
 
     public ?string $saved = null;
 
+    /** A second editor on the same component, saved and written back with the first. */
+    public ?string $extra = null;
+
+    public ?string $savedExtra = null;
+
     public int $saves = 0;
 
     /**
@@ -30,6 +35,12 @@ class EditorWritebackFixture extends Component
 
         $this->saved = $model->body;
         $this->body = $model->body;
+
+        $second = new EditorWritebackModel;
+        $second->body = $this->extra;
+
+        $this->savedExtra = $second->body;
+        $this->extra = $second->body;
         $this->saves++;
     }
 

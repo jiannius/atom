@@ -12,8 +12,8 @@ const STORED = '/atom/e2e/editor-writeback/stored.png'
 const HOLD = 3000
 
 // the factory behind the editor on the page
-const editorOf = (page) => page.locator('[x-data*="tiptap("]').first()
-const content = (page) => page.locator('.editor-content').first()
+const editorOf = (page, n = 0) => page.locator('[x-data*="tiptap("]').nth(n)
+const content = (page, n = 0) => page.locator('.editor-content').nth(n)
 
 const open = async (page) => {
   await page.goto('/atom/e2e/editor-writeback')
@@ -21,7 +21,7 @@ const open = async (page) => {
 }
 
 // run in the page: the editor's document, and where the caret is (the paragraph's text before it)
-const state = (page) => editorOf(page).evaluate((el) => {
+const state = (page, n = 0) => editorOf(page, n).evaluate((el) => {
   const ed = el._x_dataStack[0].editor()
   const { $from } = ed.state.selection
   return {
@@ -32,17 +32,22 @@ const state = (page) => editorOf(page).evaluate((el) => {
 })
 
 // focus() takes the focus on the next frame, so wait for it before typing
-const caretToEnd = async (page) => {
-  await editorOf(page).evaluate((el) => el._x_dataStack[0].editor().commands.focus('end'))
-  await expect.poll(() => editorOf(page).evaluate((el) => el._x_dataStack[0].editor().isFocused)).toBe(true)
+const caretToEnd = async (page, n = 0) => {
+  await editorOf(page, n).evaluate((el) => el._x_dataStack[0].editor().commands.focus('end'))
+  await expect.poll(() => editorOf(page, n).evaluate((el) => el._x_dataStack[0].editor().isFocused)).toBe(true)
 }
 
-// hold the next Livewire update response for HOLD ms (the request itself reaches the server at once)
-const holdNextUpdate = async (page) => {
+// hold the next Livewire update response for HOLD ms (the request itself reaches the server at once), or, with
+// `fail`, answer it with a 500 after that time and never let it reach the server
+const holdNextUpdate = async (page, { fail = false } = {}) => {
   let held = false
   await page.route(/\/livewire[^/]*\/update/, async (route) => {
     if (held) return route.continue()
     held = true
+    if (fail) {
+      await new Promise((resolve) => setTimeout(resolve, HOLD))
+      return route.fulfill({ status: 500, contentType: 'text/html', body: '<p>Server Error</p>' })
+    }
     const response = await route.fetch()
     await new Promise((resolve) => setTimeout(resolve, HOLD))
     await route.fulfill({ response })
@@ -55,6 +60,7 @@ const upload = async (page) => {
 }
 
 const saved = (page) => page.locator('[data-saved]')
+const savedExtra = (page) => page.locator('[data-saved-extra]')
 
 // the text of every paragraph of a stored document
 const textsOf = (doc) => doc.content.filter((node) => node.type === 'paragraph').map((node) => (node.content ?? []).map((leaf) => leaf.text).join(''))
@@ -194,4 +200,85 @@ test('a revert to what an earlier save stored replaces the document', async ({ p
   await page.locator('[data-save]').click()
   await expect(page.locator('[data-saves]')).toHaveText('2')
   await expect.poll(async () => textsOf(JSON.parse(await saved(page).textContent()))).toEqual(['first'])
+})
+
+test('a document the page was loaded with, not typed, is the one an answer is matched to', async ({ page }) => {
+  await open(page)
+
+  // the stored row has its slashes escaped; the editor has never emitted anything
+  const stored = '{"type":"doc","content":[{"type":"paragraph","attrs":{"textAlign":null},"content":[{"type":"text","text":"a\\/b"}]}]}'
+  await editorOf(page).evaluate((el, value) => { el._x_dataStack[0].editorContent = value }, stored)
+  await expect.poll(async () => textsOf((await state(page)).doc)).toEqual(['a/b'])
+
+  await holdNextUpdate(page)
+  await page.locator('[data-save]').click()
+  await caretToEnd(page)
+  await page.keyboard.type(' typed', { delay: 80 })
+
+  await expect(page.locator('[data-saves]')).toHaveText('1', { timeout: 15000 })
+  expect((await state(page)).paragraph).toBe('a/b typed')
+
+  await page.locator('[data-save]').click()
+  await expect(page.locator('[data-saves]')).toHaveText('2')
+  await expect.poll(async () => textsOf(JSON.parse(await saved(page).textContent()))).toEqual(['a/b typed'])
+})
+
+test('two editors on one component: typing in one during a save leaves the other alone, and both are saved', async ({ page }) => {
+  await open(page)
+
+  await content(page, 0).click()
+  await page.keyboard.type('alpha')
+  await content(page, 1).click()
+  await page.keyboard.type('beta')
+  const other = await content(page, 1).locator('p').first().elementHandle()
+
+  await holdNextUpdate(page)
+  await page.locator('[data-save]').click()
+  await caretToEnd(page, 0)
+  await page.keyboard.type(' more', { delay: 80 })
+
+  await expect(page.locator('[data-saves]')).toHaveText('1', { timeout: 15000 })
+  expect((await state(page, 0)).paragraph).toBe('alpha more')
+  expect((await state(page, 1)).paragraph).toBe('beta')
+  expect(await other.evaluate((el) => el.isConnected)).toBe(true)
+
+  // and the other way round, during the second save
+  await holdNextUpdate(page)
+  await page.locator('[data-save]').click()
+  await caretToEnd(page, 1)
+  await page.keyboard.type(' too', { delay: 80 })
+
+  await expect(page.locator('[data-saves]')).toHaveText('2', { timeout: 15000 })
+  expect((await state(page, 0)).paragraph).toBe('alpha more')
+  expect((await state(page, 1)).paragraph).toBe('beta too')
+
+  await page.locator('[data-save]').click()
+  await expect(page.locator('[data-saves]')).toHaveText('3')
+  await expect.poll(async () => textsOf(JSON.parse(await saved(page).textContent()))).toEqual(['alpha more'])
+  await expect.poll(async () => textsOf(JSON.parse(await savedExtra(page).textContent()))).toEqual(['beta too'])
+})
+
+test('a save that fails while the user types keeps the text, and the next save works', async ({ page }) => {
+  await open(page)
+
+  await content(page).click()
+  await page.keyboard.type('before')
+
+  await holdNextUpdate(page, { fail: true })
+  await page.locator('[data-save]').click()
+  await caretToEnd(page)
+  await page.keyboard.type(' typed', { delay: 80 })
+
+  // Livewire shows its error for a 500: let it, then close it
+  await expect(page.locator('#livewire-error')).toBeVisible({ timeout: 15000 })
+  await page.keyboard.press('Escape')
+  await expect(page.locator('#livewire-error')).toHaveCount(0)
+
+  expect((await state(page)).paragraph).toBe('before typed')
+  await expect(page.locator('[data-saves]')).toHaveText('0')
+
+  await page.locator('[data-save]').click()
+  await expect(page.locator('[data-saves]')).toHaveText('1')
+  await expect.poll(async () => textsOf(JSON.parse(await saved(page).textContent()))).toEqual(['before typed'])
+  expect((await state(page)).paragraph).toBe('before typed')
 })

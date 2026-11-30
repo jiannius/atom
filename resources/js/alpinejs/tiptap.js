@@ -1,3 +1,6 @@
+// Said once per page, by the first editor that finds Livewire.hook missing.
+let warnedAboutHook = false
+
 export default (config) => {
     let tiptap
 
@@ -64,21 +67,30 @@ export default (config) => {
         },
 
         /**
-         * Note the document the editor holds each time its component sends a request, until the answer is
-         * handled: that is the only document the answer can be an echo of. A value the server sets that is
-         * not the one that left (a revert to an earlier document, another record) is its own change.
+         * Note the document the editor's value holds each time its component sends a request, until the
+         * answer is handled: that is the only document the answer can be an echo of. It is `editorContent`,
+         * not the editor's last emission, because that is the value Livewire reads for the request (a value
+         * the page was loaded with, or a server change, was never emitted by the editor). A value the server
+         * sets that is not the one that left (a revert to an earlier document, another record) is its own change.
          */
         watchRequests () {
             let id
 
             try { id = this.$wire?.$id } catch (e) { return }
-            if (!id || typeof window.Livewire?.hook !== 'function') return
+            if (!id || config.chat) return
+
+            if (typeof window.Livewire?.hook !== 'function') {
+                if (!warnedAboutHook) console.warn('atom: Livewire.hook is not available, so the editor cannot tell the answer to a save from a change the server made, and typing while a save is in flight may be replaced by it.')
+                warnedAboutHook = true
+                return
+            }
 
             this.stopWatchingRequests = window.Livewire.hook('commit', ({ component, respond, fail }) => {
-                if (component.id !== id || !this.synced) return
+                if (component.id !== id || !this.editorContent) return
 
-                const sent = { doc: this.synced }
-                // a macrotask later: the answer's value reaches the watcher in a microtask, before that
+                const sent = { doc: this.editorContent }
+                // a macrotask later: the answer's value reaches the watcher in a microtask, before that. Livewire
+                // 4.0 calls respond before it merges the answer (in the same task), 4.4 after it has morphed.
                 const done = () => setTimeout(() => { inFlight = inFlight.filter(item => item !== sent) })
 
                 inFlight.push(sent)
@@ -105,10 +117,13 @@ export default (config) => {
                 const echoed = this.echoOf(incoming)
 
                 if (echoed) {
-                    this.takeOverImageSources(echoed, incoming)
+                    const swapped = this.takeOverImageSources(echoed, incoming)
+
                     // the server's value overwrote the editor's (newer) one in the model: put the editor's back,
-                    // or the next save would send the document as it was when the last one left
-                    return this.sync()
+                    // or the next save would send the document as it was when the last one left. Not needed when
+                    // the editor holds what came back (images apart), unless the stored image URLs went onto it.
+                    if (swapped || fingerprint(incoming, true) !== fingerprint(tiptap.getJSON(), true)) this.sync()
+                    return
                 }
             }
             else if (!incoming && tiptap.isEmpty) return
@@ -146,7 +161,10 @@ export default (config) => {
                 }
             })
 
-            if (tr.docChanged) tiptap.view.dispatch(tr.setMeta('addToHistory', false).setMeta('preventUpdate', true))
+            if (!tr.docChanged) return false
+
+            tiptap.view.dispatch(tr.setMeta('addToHistory', false).setMeta('preventUpdate', true))
+            return true
         },
 
         createTiptap () {

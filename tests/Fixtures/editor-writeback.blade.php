@@ -1,5 +1,6 @@
 <div class="space-y-4">
     <atom:tiptap wire:model="body" toolbar="basic" />
+    <atom:tiptap wire:model="extra" toolbar="none" />
 
     <div>
         <atom:button wire:click="save" data-save>Save</atom:button>
@@ -9,4 +10,5 @@
     </div>
 
     <pre data-saved>{{ $saved }}</pre>
+    <pre data-saved-extra>{{ $savedExtra }}</pre>
 </div>

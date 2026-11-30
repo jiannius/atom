@@ -76,6 +76,46 @@ describe('AsTiptapContent', function () {
         expect($stored)->toContain('"src":"https://cdn.test/editor/a.png"');
     });
 
+    it('does not mark a legacy row dirty when the same document is assigned again', function () {
+        $legacy = '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"a\\/b \\u4e2d\\u6587"}]}]}';
+        $same = json_encode(json_decode($legacy, true), JSON_UNESCAPED_SLASHES);
+        $model = new TiptapCastModel;
+        $model->setRawAttributes(['body' => $legacy], true);
+
+        expect($legacy)->toContain('a\\/b')->and($same)->not->toBe($legacy);
+
+        $model->body = $same;
+        expect($model->isDirty('body'))->toBeFalse();
+
+        $model->body = json_decode($legacy, true);
+        expect($model->isDirty('body'))->toBeFalse();
+    });
+
+    it('still marks a row dirty when the document changed', function () {
+        $legacy = '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"a\\/b"}]}]}';
+        $model = new TiptapCastModel;
+        $model->setRawAttributes(['body' => $legacy], true);
+
+        $model->body = '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"a/c"}]}]}';
+        expect($model->isDirty('body'))->toBeTrue();
+
+        $model = new TiptapCastModel;
+        $model->setRawAttributes(['body' => $legacy], true);
+        $model->body = null;
+        expect($model->isDirty('body'))->toBeTrue();
+    });
+
+    it('compares what is not a document as the strings they are', function () {
+        $model = new TiptapCastModel;
+        $model->setRawAttributes(['body' => '<p>one</p>'], true);
+
+        $model->body = '<p>two</p>';
+        expect($model->isDirty('body'))->toBeTrue();
+
+        $model->body = '<p>one</p>';
+        expect($model->isDirty('body'))->toBeFalse();
+    });
+
     it('stores null for empty content', function () {
         expect(castSet(''))->toBeNull();
         expect(castSet(null))->toBeNull();
