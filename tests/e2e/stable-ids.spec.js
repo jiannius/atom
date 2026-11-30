@@ -66,7 +66,7 @@ for (const instance of [1, 2]) {
 
       expect(await trigger.getAttribute('aria-controls')).toBe(panelId)
       await expect(panel).toHaveAttribute('id', panelId)
-      expect(await panel.evaluate((el) => el.hasAttribute('inert'))).toBe(false)
+      expect(await panel.evaluate((el) => el.inert)).toBe(false)
       expect(await closedPanel.evaluate((el) => el.inert)).toBe(true)
 
       // the field inside the open panel can still take focus
