@@ -173,3 +173,25 @@ test('a change the server makes still replaces the document', async ({ page }) =
   await expect(page.locator('[data-saves]')).toHaveText('2')
   await expect(saved(page)).toContainText('Loaded by the server!')
 })
+
+test('a revert to what an earlier save stored replaces the document', async ({ page }) => {
+  await open(page)
+
+  await content(page).click()
+  await page.keyboard.type('first')
+  await page.locator('[data-save]').click()
+  await expect(page.locator('[data-saves]')).toHaveText('1')
+
+  // edited since, with no request in flight: the revert is the server's own change, though the editor sent that document once
+  await caretToEnd(page)
+  await page.keyboard.type(' edited')
+  expect((await state(page)).paragraph).toBe('first edited')
+
+  await page.locator('[data-revert]').click()
+  await expect.poll(async () => (await state(page)).paragraph).toBe('first')
+
+  // and the next save stores it, not the edit
+  await page.locator('[data-save]').click()
+  await expect(page.locator('[data-saves]')).toHaveText('2')
+  await expect.poll(async () => textsOf(JSON.parse(await saved(page).textContent()))).toEqual(['first'])
+})

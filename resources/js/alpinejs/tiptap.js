@@ -1,6 +1,9 @@
 export default (config) => {
     let tiptap
 
+    // The documents that left in a Livewire request of this component that has no answer yet.
+    let inFlight = []
+
     const parseContent = (value) => {
         if (!value) return ''
         if (typeof value !== 'string') return value
@@ -38,13 +41,8 @@ export default (config) => {
         return found
     }
 
-    // What the editor sent is remembered this many times, to tell a value coming back from the server
-    // as an echo of one of them from a change the server made.
-    const HISTORY = 50
-
     return {
         ts: 0,
-        sent: [],
         synced: null,
         loading: true,
         editorContent: config.content ?? '',
@@ -52,6 +50,7 @@ export default (config) => {
 
         init () {
             import('../tiptap.js').then(() => this.createTiptap())
+            this.watchRequests()
 
             this.$watch('editorContent', value => {
                 if (!tiptap) return
@@ -60,13 +59,42 @@ export default (config) => {
             })
         },
 
+        destroy () {
+            this.stopWatchingRequests?.()
+        },
+
+        /**
+         * Note the document the editor holds each time its component sends a request, until the answer is
+         * handled: that is the only document the answer can be an echo of. A value the server sets that is
+         * not the one that left (a revert to an earlier document, another record) is its own change.
+         */
+        watchRequests () {
+            let id
+
+            try { id = this.$wire?.$id } catch (e) { return }
+            if (!id || typeof window.Livewire?.hook !== 'function') return
+
+            this.stopWatchingRequests = window.Livewire.hook('commit', ({ component, respond, fail }) => {
+                if (component.id !== id || !this.synced) return
+
+                const sent = { doc: this.synced }
+                // a macrotask later: the answer's value reaches the watcher in a microtask, before that
+                const done = () => setTimeout(() => { inFlight = inFlight.filter(item => item !== sent) })
+
+                inFlight.push(sent)
+                respond(done)
+                fail(done)
+            })
+        },
+
         /**
          * A value arrived from the server. The editor keeps what it has (and the cursor in it) unless the
          * server changed the document: a save that is still in flight returns the document as it was when
          * the request left, which is older than what has been typed since, and the host may write back the
          * stored image URLs over the temporary ones (or a text with its slashes escaped by PHP). So:
-         * the same document is ignored; an echo of one the editor sent has only its image srcs taken over;
-         * anything else is the server's own change and replaces the document.
+         * the same document is ignored; the answer to a request that carried a document equal to it (image
+         * srcs apart) has only its image srcs taken over; anything else is the server's own change and
+         * replaces the document.
          */
         receive (value) {
             const incoming = parseContent(value)
@@ -85,17 +113,16 @@ export default (config) => {
             }
             else if (!incoming && tiptap.isEmpty) return
 
-            this.sent = []
             this.synced = null
             this.commands().setContent(incoming, { emitUpdate: false })
         },
 
-        // The newest document the editor sent that is the incoming one, whatever its image srcs say.
+        // The document of a request still waiting for its answer that the incoming one is, whatever its image srcs say.
         echoOf (incoming) {
             const wanted = fingerprint(incoming, true)
 
-            for (let i = this.sent.length - 1; i >= 0; i--) {
-                const doc = parseContent(this.sent[i])
+            for (let i = inFlight.length - 1; i >= 0; i--) {
+                const doc = parseContent(inFlight[i].doc)
                 if (doc && typeof doc === 'object' && fingerprint(doc, true) === wanted) return doc
             }
         },
@@ -213,7 +240,6 @@ export default (config) => {
             }
 
             this.editorContent = this.synced = tiptap.isEmpty ? '' : JSON.stringify(tiptap.getJSON())
-            this.sent = [...this.sent.filter(doc => doc !== this.synced), this.synced].slice(-HISTORY)
             this.$dispatch('input', this.editorContent)
         },
     }

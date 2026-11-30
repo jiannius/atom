@@ -45,6 +45,14 @@ class EditorWritebackFixture extends Component
     }
 
     /**
+     * Put back what the last save stored (a Cancel), which the editor held earlier.
+     */
+    public function revert(): void
+    {
+        $this->body = $this->saved;
+    }
+
+    /**
      * Render the fixture view.
      */
     public function render()
