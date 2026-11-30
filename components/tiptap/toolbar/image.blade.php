@@ -9,6 +9,7 @@ x-data="{
             () => this.finish('error'),
             (e) => this.progress = e.detail.progress,
             () => this.finish(),
+            false,
         )
     },
     finish (response) {
