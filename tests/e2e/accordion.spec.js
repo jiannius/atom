@@ -64,3 +64,49 @@ test('opens an item marked expanded on load', async ({ page }) => {
   await expect(root.getByRole('button', { name: 'Overview' })).toHaveAttribute('aria-expanded', 'true')
   await expect(root.getByRole('button', { name: 'Details' })).toHaveAttribute('aria-expanded', 'false')
 })
+
+test('a closed panel is inert and holds its folded fields out of the tab order; an open one is not', async ({ page }) => {
+  await page.goto('/atom/docs/accordion')
+
+  const root = accordionWith(page, 'What is Atom?')
+  const item = root.locator('[data-atom-accordion-item]').first()
+  const trigger = item.getByRole('button', { name: 'What is Atom?' })
+  const panel = item.locator('> div').last()
+
+  // the trigger names the panel it folds, and the id resolves to that one element
+  const panelId = await trigger.getAttribute('aria-controls')
+  expect(panelId).toBeTruthy()
+  await expect(page.locator(`[id="${panelId}"]`)).toHaveCount(1)
+  await expect(panel).toHaveAttribute('id', panelId)
+
+  // a focusable field is planted in the panel: it must not be reachable while the panel is folded
+  await panel.evaluate((el) => { el.querySelector('.pb-3').insertAdjacentHTML('beforeend', '<input type="text" aria-label="Folded field" data-folded-field>') })
+  const field = panel.locator('[data-folded-field]')
+
+  expect(await panel.evaluate((el) => el.inert)).toBe(true)
+  await trigger.focus()
+  await page.keyboard.press('Tab')
+  await expect(field).not.toBeFocused()
+
+  await trigger.click()
+  expect(await panel.evaluate((el) => el.inert)).toBe(false)
+  // removed, not set to "false"
+  expect(await panel.evaluate((el) => el.hasAttribute('inert'))).toBe(false)
+  await trigger.focus()
+  await page.keyboard.press('Tab')
+  await expect(field).toBeFocused()
+
+  await trigger.click()
+  expect(await panel.evaluate((el) => el.inert)).toBe(true)
+})
+
+test('an item marked expanded starts open and not inert', async ({ page }) => {
+  await page.goto('/atom/docs/accordion')
+
+  const root = accordionWith(page, 'Overview')
+  const open = root.locator('[data-atom-accordion-item]').first().locator('> div').last()
+  const closed = root.locator('[data-atom-accordion-item]').nth(1).locator('> div').last()
+
+  expect(await open.evaluate((el) => el.inert)).toBe(false)
+  expect(await closed.evaluate((el) => el.inert)).toBe(true)
+})
