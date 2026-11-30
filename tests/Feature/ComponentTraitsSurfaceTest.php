@@ -471,6 +471,59 @@ it('echoes an editor image upload back as temporary preview urls', function () {
     expect($images[0])->toBeString()->toContain('preview-file');
 });
 
+/**
+ * What the toolbar's `uploadMultiple()` sends: the upload goes through _startUpload and the upload
+ * endpoint, then _finishUpload with the browser's `append` flag (Livewire's Testable::upload() cannot
+ * send it: it always appends).
+ */
+function uploadEditorImage(\Livewire\Features\SupportTesting\Testable $test, string $name, bool $append): void
+{
+    $file = \Illuminate\Http\UploadedFile::fake()->image($name);
+
+    $test->call('_startUpload', '_editor.images', [['name' => $name, 'size' => $file->getSize(), 'type' => $file->getMimeType()]], true);
+
+    \Livewire\Features\SupportFileUploads\FileUploadConfiguration::storage(); // fakes the test disk, as Testable::upload() does
+
+    $hashes = (new \Livewire\Features\SupportFileUploads\FileUploadController)
+        ->validateAndStore([$file], \Livewire\Features\SupportFileUploads\FileUploadConfiguration::disk());
+
+    $test->call('_finishUpload', '_editor.images', $hashes, true, $append);
+}
+
+// Documents the server contract of the toolbar's append = false; the toolbar itself is guarded in TiptapTest.
+it('echoes one fresh preview url for each of two uploads on one mounted component (#296)', function () {
+    \Illuminate\Support\Facades\Storage::fake('local');
+    config()->set('livewire.temporary_file_upload.disk', 'local');
+
+    $test = Livewire::test(ComponentHelpersFixture::class);
+
+    uploadEditorImage($test, 'a.jpg', append: false);
+    $first = $test->get('_editor.images');
+
+    uploadEditorImage($test, 'b.jpg', append: false);
+    $second = $test->get('_editor.images');
+
+    $test->assertOk();
+    expect($first)->toHaveCount(1)->and($second)->toHaveCount(1);
+    expect($second[0])->toBeString()->toContain('preview-file')->not->toBe($first[0]);
+});
+
+it('does not call temporaryUrl() on a url left in _editor.images by an earlier upload, even when the upload appends (#296)', function () {
+    \Illuminate\Support\Facades\Storage::fake('local');
+    config()->set('livewire.temporary_file_upload.disk', 'local');
+
+    $test = Livewire::test(ComponentHelpersFixture::class);
+
+    uploadEditorImage($test, 'a.jpg', append: false);
+    // an older client, or a host's own uploadMultiple(), still appends to the url string the hook left
+    uploadEditorImage($test, 'b.jpg', append: true);
+
+    $images = $test->assertOk()->get('_editor.images');
+
+    expect($images)->toHaveCount(1);
+    expect($images[0])->toBeString()->toContain('preview-file');
+});
+
 
 /**
  * The missing-trait check follows Livewire's render stack: the component whose view is

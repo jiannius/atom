@@ -2,6 +2,7 @@
 app('atom')->requireTrait(\Jiannius\Atom\Traits\WithEditor::class, '<atom:tiptap> image upload');
 @endphp
 
+{{-- append = false (the 7th argument): each upload replaces _editor.images, which already holds the earlier ones' preview urls (#296) --}}
 <div
 x-data="{
     uploading: false,
@@ -14,6 +15,7 @@ x-data="{
             () => this.finish('error'),
             (e) => this.progress = e.detail.progress,
             () => this.finish(),
+            false,
         )
     },
     finish (response) {
