@@ -6,7 +6,7 @@
 
     {{-- no id, no name, no wire:model: the id can only come from what the markup is --}}
     <atom:accordion data-probe="accordion">
-        <atom:accordion.item heading="First">Answer one</atom:accordion.item>
+        <atom:accordion.item heading="First">Answer one <input type="text" aria-label="Probe field" data-probe-field></atom:accordion.item>
         <atom:accordion.item heading="Second">Answer two</atom:accordion.item>
     </atom:accordion>
 

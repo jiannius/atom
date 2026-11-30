@@ -49,6 +49,31 @@ for (const instance of [1, 2]) {
       expect(await other.getAttribute('x-on:click')).not.toBe(handlerBefore)
     })
 
+    test('an open accordion item stays non-inert and keeps its panel id through a re-render, a closed one stays inert', async ({ page }) => {
+      const item = scope(page).locator('[data-probe="accordion"] [data-atom-accordion-item]').first()
+      const trigger = item.getByRole('button', { name: 'First' })
+      const panel = item.locator('> div').last()
+      const closedPanel = scope(page).locator('[data-probe="accordion"] [data-atom-accordion-item]').nth(1).locator('> div').last()
+
+      const panelId = await trigger.getAttribute('aria-controls')
+      expect(panelId).toBeTruthy()
+      expect(await panel.evaluate((el) => el.inert)).toBe(true)
+
+      await trigger.click()
+      expect(await panel.evaluate((el) => el.inert)).toBe(false)
+
+      await rerender(page, 1)
+
+      expect(await trigger.getAttribute('aria-controls')).toBe(panelId)
+      await expect(panel).toHaveAttribute('id', panelId)
+      expect(await panel.evaluate((el) => el.hasAttribute('inert'))).toBe(false)
+      expect(await closedPanel.evaluate((el) => el.inert)).toBe(true)
+
+      // the field inside the open panel can still take focus
+      await scope(page).locator('[data-probe-field]').focus()
+      await expect(scope(page).locator('[data-probe-field]')).toBeFocused()
+    })
+
     test('the slider keeps its node, id and focus through a re-render', async ({ page }) => {
       const input = scope(page).locator('[data-probe="slider"] input[type="range"]')
       const idBefore = await input.getAttribute('id')
