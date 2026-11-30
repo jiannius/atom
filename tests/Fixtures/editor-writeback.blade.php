@@ -4,6 +4,7 @@
 
     <div>
         <atom:button wire:click="save" data-save>Save</atom:button>
+        <atom:button wire:click="saveAndClear" data-save-clear>Save and clear</atom:button>
         <atom:button wire:click="replace" data-replace>Replace</atom:button>
         <atom:button wire:click="revert" data-revert>Revert</atom:button>
         Saves: <span data-saves>{{ $saves }}</span>

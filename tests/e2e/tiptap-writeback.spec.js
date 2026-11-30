@@ -282,3 +282,42 @@ test('a save that fails while the user types keeps the text, and the next save w
   await expect.poll(async () => textsOf(JSON.parse(await saved(page).textContent()))).toEqual(['before typed'])
   expect((await state(page)).paragraph).toBe('before typed')
 })
+
+test('a save that left with an empty editor keeps what is typed while it is in flight', async ({ page }) => {
+  await open(page)
+
+  // typed and deleted again: the value that leaves is empty, which the host stores as null and writes back as null
+  await content(page).click()
+  await page.keyboard.type('x')
+  await page.keyboard.press('Backspace')
+  expect((await state(page)).paragraph).toBe('')
+
+  await holdNextUpdate(page)
+  await page.locator('[data-save]').click()
+  await caretToEnd(page)
+  await page.keyboard.type('typed after', { delay: 80 })
+
+  await expect(page.locator('[data-saves]')).toHaveText('1', { timeout: 15000 })
+  expect((await state(page)).paragraph).toBe('typed after')
+
+  await page.locator('[data-save]').click()
+  await expect(page.locator('[data-saves]')).toHaveText('2')
+  await expect.poll(async () => textsOf(JSON.parse(await saved(page).textContent()))).toEqual(['typed after'])
+})
+
+test('a form the host empties after a save empties the editor', async ({ page }) => {
+  await open(page)
+
+  await content(page).click()
+  await page.keyboard.type('abc')
+
+  await page.locator('[data-save-clear]').click()
+  await expect(page.locator('[data-saves]')).toHaveText('1')
+  await expect.poll(async () => (await state(page)).paragraph).toBe('')
+  expect(await editorOf(page).evaluate((el) => el._x_dataStack[0].editor().isEmpty)).toBe(true)
+
+  // and it takes new text from there
+  await caretToEnd(page)
+  await page.keyboard.type('next')
+  expect((await state(page)).paragraph).toBe('next')
+})

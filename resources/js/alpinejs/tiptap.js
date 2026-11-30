@@ -86,9 +86,10 @@ export default (config) => {
             }
 
             this.stopWatchingRequests = window.Livewire.hook('commit', ({ component, respond, fail }) => {
-                if (component.id !== id || !this.editorContent) return
+                if (component.id !== id) return
 
-                const sent = { doc: this.editorContent }
+                // an empty value is recorded too: the host turns it into null, and that must not wipe what is typed meanwhile
+                const sent = { doc: this.editorContent || '' }
                 // a macrotask later: the answer's value reaches the watcher in a microtask, before that. Livewire
                 // 4.0 calls respond before it merges the answer (in the same task), 4.4 after it has morphed.
                 const done = () => setTimeout(() => { inFlight = inFlight.filter(item => item !== sent) })
@@ -126,7 +127,12 @@ export default (config) => {
                     return
                 }
             }
-            else if (!incoming && tiptap.isEmpty) return
+            else if (!incoming) {
+                if (tiptap.isEmpty) return
+
+                // an empty value for a request that left empty is its answer, and what is typed since stays
+                if (inFlight.some(item => !item.doc)) return this.sync()
+            }
 
             this.synced = null
             this.commands().setContent(incoming, { emitUpdate: false })

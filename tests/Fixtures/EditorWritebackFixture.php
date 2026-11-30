@@ -56,6 +56,17 @@ class EditorWritebackFixture extends Component
     }
 
     /**
+     * Save, then empty the form, as a host does after it creates a record.
+     */
+    public function saveAndClear(): void
+    {
+        $this->save();
+
+        $this->body = null;
+        $this->extra = null;
+    }
+
+    /**
      * Put back what the last save stored (a Cancel), which the editor held earlier.
      */
     public function revert(): void
