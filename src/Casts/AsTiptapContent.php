@@ -3,6 +3,7 @@
 namespace Jiannius\Atom\Casts;
 
 use Illuminate\Contracts\Database\Eloquent\CastsAttributes;
+use Illuminate\Contracts\Database\Eloquent\ComparesCastableAttributes;
 use Illuminate\Contracts\Filesystem\Filesystem;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Storage;
@@ -10,7 +11,7 @@ use Jiannius\Atom\Casts\Concerns\ReadsTemporaryUploads;
 use Jiannius\Atom\Tiptap\Content;
 use Livewire\Features\SupportFileUploads\FileUploadConfiguration;
 
-class AsTiptapContent implements CastsAttributes
+class AsTiptapContent implements CastsAttributes, ComparesCastableAttributes
 {
     use ReadsTemporaryUploads;
 
@@ -47,7 +48,7 @@ class AsTiptapContent implements CastsAttributes
         }
 
         if (! is_string($value)) {
-            $value = json_encode($value);
+            $value = json_encode($value, JSON_UNESCAPED_SLASHES);
         }
 
         $doc = json_decode($value, true);
@@ -73,7 +74,47 @@ class AsTiptapContent implements CastsAttributes
             }
         });
 
-        return json_encode($doc);
+        return json_encode($doc, JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * Whether two stored values are the same document. set() writes slashes unescaped, so a row stored
+     * before that (`\/`) and assigned the same document again reads as changed to a plain string compare,
+     * and would be written (an UPDATE, `updated_at`, events). Two values that both decode to a document are
+     * compared as documents; anything else (legacy HTML, null) is compared as the strings they are.
+     */
+    public function compare(Model $model, string $key, mixed $firstValue, mixed $secondValue): bool
+    {
+        if ($firstValue === $secondValue) {
+            return true;
+        }
+
+        if (! is_string($firstValue) || ! is_string($secondValue)) {
+            return false;
+        }
+
+        $first = $this->decodeDocument($firstValue);
+        $second = $this->decodeDocument($secondValue);
+
+        return $first !== null && $second !== null && $first === $second;
+    }
+
+    /**
+     * A stored JSON document as an array, or null when the value is not one.
+     *
+     * @return array<mixed>|null
+     */
+    protected function decodeDocument(string $value): ?array
+    {
+        $trimmed = ltrim($value);
+
+        if ($trimmed === '' || ! in_array($trimmed[0], ['{', '['], true)) {
+            return null;
+        }
+
+        $doc = json_decode($trimmed, true);
+
+        return is_array($doc) ? $doc : null;
     }
 
     /**
