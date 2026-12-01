@@ -1742,6 +1742,8 @@ What it does on save: it walks the document's image nodes, resizes each Livewire
 
 `get()` also reads what the old `AsEditorContent` cast (removed in v4) stored, `serialize()`d HTML, without instantiating any class, so a column can hold both until you move it with `atom:tiptap-migrate`.
 
+**Writing the saved value back to the editor.** The `<atom:tiptap>` document keeps its temporary image URLs until the save has stored them. A host that wants the open editor to show the stored URLs sets the property to the converted value after saving, read from the model, not from the form: `$this->body = $model->body`. The editor takes the stored URLs over without touching the text or the cursor, so what the user types while the save is still in flight is kept, and the next save carries it. Anything else the server sets on the property (a form reset, another record) still replaces the document. `AsTiptapContent` writes `/` as it is (not `\/`) and keeps non-ASCII as `\uXXXX`.
+
 Pair with the scheduled command to clean up images no longer referenced:
 
 ```bash

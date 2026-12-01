@@ -94,6 +94,7 @@ class E2EServiceProvider extends ServiceProvider
         Livewire::component('atom-e2e-table-filter-bar', TableFilterBarFixture::class);
         Livewire::component('atom-e2e-timeline', TimelineFixture::class);
         Livewire::component('atom-e2e-slide-over-form', SlideOverFormFixture::class);
+        Livewire::component('atom-e2e-editor-writeback', EditorWritebackFixture::class);
         Livewire::component('atom-e2e-calendar', CalendarFixture::class);
         Livewire::component('atom-e2e-calendar-parent', CalendarParentFixture::class);
         Livewire::component('atom-e2e-calendar-look', CalendarLookFixture::class);
@@ -247,6 +248,9 @@ class E2EServiceProvider extends ServiceProvider
         Route::middleware('web')->get('/atom/e2e/prose', fn () => view('atom::e2e.prose'));
         // a picture for the lightbox: an SVG, so nothing is fetched from the network
         Route::get('/atom/e2e/photo.svg', fn () => response('<svg xmlns="http://www.w3.org/2000/svg" width="480" height="320" viewBox="0 0 480 320"><rect width="480" height="320" fill="#d9c9a3"/><circle cx="240" cy="140" r="70" fill="#8a6a2f"/><rect x="120" y="220" width="240" height="60" rx="30" fill="#8a6a2f"/></svg>', 200, ['Content-Type' => 'image/svg+xml']));
+        Route::middleware('web')->get('/atom/e2e/editor-writeback', fn () => view('atom::e2e.editor-writeback'));
+        // where EditorWritebackModel says it stored an image: a 1x1 png
+        Route::get('/atom/e2e/editor-writeback/stored.png', fn () => response(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='), 200, ['Content-Type' => 'image/png']));
         // The stylesheet tests/consumer/build.mjs compiled with a consumer's Tailwind (floor or latest), for a page
         // that opts in through <atom:html :styles>. 404 when it has not been built, so a missing build is loud.
         Route::get('/atom/e2e/consumer-css/{name}', function (string $name) {
