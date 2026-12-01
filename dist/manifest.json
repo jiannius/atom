@@ -24,7 +24,7 @@
     "src": "resources/fonts/GeistMono-Variable.woff2"
   },
   "resources/js/atom.js": {
-    "file": "assets/atom-LMvOUHji.js",
+    "file": "assets/atom-DKXFyz4Q.js",
     "name": "atom",
     "src": "resources/js/atom.js",
     "isEntry": true,
@@ -34,7 +34,7 @@
     ]
   },
   "resources/js/tiptap.js": {
-    "file": "assets/tiptap-CIsXL7jW.js",
+    "file": "assets/tiptap-DjzhAKRc.js",
     "name": "tiptap",
     "src": "resources/js/tiptap.js",
     "isDynamicEntry": true,

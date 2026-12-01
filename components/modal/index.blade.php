@@ -100,7 +100,7 @@ x-on:keydown.escape.stop="escapeClose"
 x-on:cancel.self="cancelModal"
 x-on:close.self="syncClosed"
 @if (! $escapable) closedby="none" @endif
-@if ($dismissible) x-on:click="backdropClick" @endif
+@if ($dismissible) x-on:pointerdown="backdropPress" x-on:click="backdropClick" @endif
 {{ $attributes->class($classes) }}>
     {{ $slot }}
 

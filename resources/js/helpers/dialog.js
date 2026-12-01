@@ -2,7 +2,7 @@ import { tookEscape } from './dialog-escape'
 
 /**
  * The close-side lifecycle a modal and the command palette share, as methods to spread into an Alpine data object:
- * syncClosed (the browser closed the dialog without the component's own close), escapeClose and backdropClick. The method names are what
+ * syncClosed (the browser closed the dialog without the component's own close), escapeClose, backdropPress and backdropClick. The method names are what
  * the Blade templates bind, and every hook receives the component as its first argument.
  *
  * - `shown(c)`: the component's own open state (the data-open attribute, a flag), cleared by `reset(c)`.
@@ -13,10 +13,15 @@ import { tookEscape } from './dialog-escape'
  * - `insideRect`: a click on the dialog element only closes it when outside its box (a backdrop click), not on its own padding.
  */
 export default ({ shown, close, reset, escapable = () => true, requireOpen = false, insideRect = false }) => ({
+    pressedBackdrop: null,
+
     // The browser closed the dialog without the component's close: an Escape the dialog's own keydown handler never heard (the focus on
     // <body>, a control that stops the key), a <form method="dialog">, a direct close(). `close` is queued, so after the component's own
     // close it finds the state already clean, and after a close and a reopen in one tick it finds the dialog open again.
     syncClosed () {
+        // A press recorded before the close must not outlive the open/close cycle.
+        this.pressedBackdrop = null
+
         if (this.$root.open || !shown(this)) return
 
         reset(this)
@@ -33,22 +38,34 @@ export default ({ shown, close, reset, escapable = () => true, requireOpen = fal
         if (escapable(this)) close(this)
     },
 
+    // Whether a point is inside the dialog's box (a backdrop point is not).
+    isInsideDialog (e) {
+        const rect = this.$root.getBoundingClientRect()
+
+        return (
+            rect.top <= e.clientY &&
+            e.clientY <= rect.top + rect.height &&
+            rect.left <= e.clientX &&
+            e.clientX <= rect.left + rect.width
+        )
+    },
+
+    // Where the press began (x-on:pointerdown). A drag from a field inside the dialog that ends on the backdrop fires its click on the
+    // dialog element, their nearest common ancestor, with a point outside the box: without this the end of a text selection reads as a
+    // click on the backdrop. `null` is no press seen (a keyboard or script click), which keeps the click-only rule.
+    backdropPress (e) {
+        this.pressedBackdrop = e.target === this.$root && (!insideRect || !this.isInsideDialog(e))
+    },
+
     backdropClick (e) {
+        const pressedBackdrop = this.pressedBackdrop ?? true
+
+        this.pressedBackdrop = null
+
         // Only a click on the dialog element itself is the backdrop; clicks on inner content have a descendant target.
-        if (e.target !== this.$root) return
+        if (e.target !== this.$root || !pressedBackdrop) return
 
-        if (insideRect) {
-            const rect = e.target.getBoundingClientRect()
-
-            const clickedInDialog = (
-                rect.top <= e.clientY &&
-                e.clientY <= rect.top + rect.height &&
-                rect.left <= e.clientX &&
-                e.clientX <= rect.left + rect.width
-            )
-
-            if (clickedInDialog) return
-        }
+        if (insideRect && this.isInsideDialog(e)) return
 
         close(this, e)
     },
