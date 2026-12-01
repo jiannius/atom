@@ -321,3 +321,13 @@ test('a form the host empties after a save empties the editor', async ({ page })
   await page.keyboard.type('next')
   expect((await state(page)).paragraph).toBe('next')
 })
+
+test('a change the server makes shows in a locked editor too', async ({ page }) => {
+  await open(page)
+
+  // the same response locks the editor (readonly, which a morph carries across) and changes its document
+  await page.locator('[data-replace-locked]').click()
+  await expect(editorOf(page)).toHaveAttribute('readonly', '')
+  await expect(content(page)).toContainText('Loaded by the server')
+  expect(await editorOf(page).evaluate((el) => el._x_dataStack[0].isLocked())).toBe(true)
+})

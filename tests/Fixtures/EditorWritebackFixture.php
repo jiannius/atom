@@ -25,6 +25,9 @@ class EditorWritebackFixture extends Component
 
     public int $saves = 0;
 
+    /** Renders the first editor read-only, as a host does while it is busy. */
+    public bool $locked = false;
+
     /**
      * Store the document the way a model would, then hand the stored value back to the editor.
      */
@@ -64,6 +67,15 @@ class EditorWritebackFixture extends Component
 
         $this->body = null;
         $this->extra = null;
+    }
+
+    /**
+     * Lock the first editor and load a different document into it in the same request.
+     */
+    public function replaceLocked(): void
+    {
+        $this->locked = true;
+        $this->replace();
     }
 
     /**
