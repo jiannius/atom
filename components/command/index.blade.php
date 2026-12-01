@@ -24,6 +24,7 @@ x-on:atom-command-close.window="closeCommand"
 x-on:keydown.escape.stop="escapeClose"
 x-on:close.self="syncClosed"
 @if ($shortcut) x-on:keydown.{{ $shortcut }}.window.prevent="toggle" @endif
+x-on:pointerdown="backdropPress"
 x-on:click="backdropClick"
 data-atom-command
 {{ $attributes->class($classes) }}>
