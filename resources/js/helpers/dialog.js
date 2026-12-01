@@ -19,6 +19,9 @@ export default ({ shown, close, reset, escapable = () => true, requireOpen = fal
     // <body>, a control that stops the key), a <form method="dialog">, a direct close(). `close` is queued, so after the component's own
     // close it finds the state already clean, and after a close and a reopen in one tick it finds the dialog open again.
     syncClosed () {
+        // A press recorded before the close must not outlive the open/close cycle.
+        this.pressedBackdrop = null
+
         if (this.$root.open || !shown(this)) return
 
         reset(this)

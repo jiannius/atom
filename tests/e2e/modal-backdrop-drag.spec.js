@@ -89,6 +89,16 @@ for (const tw of ['floor', 'latest']) {
         await expect(dialog).not.toHaveAttribute('open', '')
       })
 
+      test('a click with no pointerdown before it (keyboard, script) outside the panel still closes it', async ({ page }) => {
+        const dialog = await prepare(page)
+        const to = await backdropPoint(dialog)
+
+        await dialog.dispatchEvent('click', { bubbles: true, clientX: to.x, clientY: to.y })
+
+        await expect(dialog).not.toHaveAttribute('open', '')
+        await expect(dialog).not.toHaveAttribute('data-open')
+      })
+
       test('a modal that is not dismissible stays open on a backdrop click', async ({ page }) => {
         const dialog = await prepare(page, '&dismissible=0')
         const to = await backdropPoint(dialog)

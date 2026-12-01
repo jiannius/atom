@@ -60,7 +60,8 @@ describe('modal', function () {
 
         expect($html)
             ->toContain('escapable: true')
-            ->toContain('x-on:click="backdropClick"');
+            ->toContain('x-on:click="backdropClick"')
+            ->toContain('x-on:pointerdown="backdropPress"');
     });
 
     it('drops backdrop dismissal when dismissible is false', function () {
@@ -68,6 +69,7 @@ describe('modal', function () {
 
         expect($html)
             ->not->toContain('backdropClick')
+            ->not->toContain('backdropPress')
             // the other two switches are independent
             ->toContain('escapable: true')
             ->toContain('aria-label="Close"');
@@ -292,6 +294,7 @@ describe('form.modal', function () {
         expect($html)
             ->toContain('escapable: false')
             ->not->toContain('backdropClick')
+            ->not->toContain('backdropPress')
             ->not->toContain('aria-label="Close"');
     });
 });
