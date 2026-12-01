@@ -331,3 +331,28 @@ test('a change the server makes shows in a locked editor too', async ({ page }) 
   await expect(content(page)).toContainText('Loaded by the server')
   expect(await editorOf(page).evaluate((el) => el._x_dataStack[0].isLocked())).toBe(true)
 })
+
+test('a save whose answer locks the editor shows what the server sent, not what was typed meanwhile', async ({ page }) => {
+  await open(page)
+
+  await content(page).click()
+  // non-ASCII, so the stored string differs from the one the editor sent (PHP escapes it) and the answer reaches the editor as a value
+  await page.keyboard.type('before the save ')
+  await page.keyboard.insertText('中文')
+  await holdNextUpdate(page)
+  await page.locator('[data-save-lock]').click()
+  await expect(page.locator('[data-saves]')).toHaveText('0')
+  await caretToEnd(page)
+  await page.keyboard.type(' and typed while it was in flight')
+  expect((await state(page)).paragraph).toBe('before the save 中文 and typed while it was in flight')
+
+  // the answer locks the editor: nothing could write the kept text back to the model, so the editor and the model must agree
+  await expect(page.locator('[data-saves]')).toHaveText('1', { timeout: HOLD + 10000 })
+  await expect(editorOf(page)).toHaveAttribute('readonly', '')
+  await expect(content(page)).toContainText('before the save')
+  await expect(content(page)).not.toContainText('typed while it was in flight')
+  expect((await state(page)).paragraph).toBe('before the save 中文')
+  await expect(saved(page)).toContainText('before the save')
+  // and the value the next request would send is the same document
+  expect(await editorOf(page).evaluate((el) => el._x_dataStack[0].editorContent)).not.toContain('typed while it was in flight')
+})

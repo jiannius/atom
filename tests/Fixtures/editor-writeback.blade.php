@@ -8,6 +8,7 @@
         <atom:button wire:click="replace" data-replace>Replace</atom:button>
         <atom:button wire:click="revert" data-revert>Revert</atom:button>
         <atom:button wire:click="replaceLocked" data-replace-locked>Replace locked</atom:button>
+        <atom:button wire:click="saveAndLock" data-save-lock>Save and lock</atom:button>
         Saves: <span data-saves>{{ $saves }}</span>
     </div>
 

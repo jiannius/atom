@@ -152,7 +152,9 @@ export default (config) => {
             if (incoming && typeof incoming === 'object') {
                 if (fingerprint(incoming) === fingerprint(tiptap.getJSON())) return
 
-                const echoed = this.echoOf(incoming)
+                // a locked editor takes the server's document as it is: the host locked it in the answer, so no more edits,
+                // and sync() would not write a kept one back to the model (the editor would show text the model never gets)
+                const echoed = isLocked() ? null : this.echoOf(incoming)
 
                 if (echoed) {
                     const swapped = this.takeOverImageSources(echoed, incoming)
@@ -168,7 +170,7 @@ export default (config) => {
                 if (tiptap.isEmpty) return
 
                 // an empty value for a request that left empty is its answer, and what is typed since stays
-                if (inFlight.some(item => !item.doc)) return this.sync()
+                if (!isLocked() && inFlight.some(item => !item.doc)) return this.sync()
             }
 
             this.synced = null

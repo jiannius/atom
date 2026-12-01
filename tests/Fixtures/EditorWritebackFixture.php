@@ -79,6 +79,16 @@ class EditorWritebackFixture extends Component
     }
 
     /**
+     * Save, then lock the first editor in the same response: no more edits.
+     */
+    public function saveAndLock(): void
+    {
+        $this->save();
+
+        $this->locked = true;
+    }
+
+    /**
      * Put back what the last save stored (a Cancel), which the editor held earlier.
      */
     public function revert(): void
