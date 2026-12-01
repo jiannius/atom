@@ -51,9 +51,69 @@ describe('AsTiptapContent', function () {
         $json = json_encode([
             'type' => 'doc',
             'content' => [['type' => 'image', 'attrs' => ['src' => 'https://cdn.example.com/a.png']]],
-        ]);
+        ], JSON_UNESCAPED_SLASHES);
 
         expect(castSet($json))->toBe($json);
+    });
+
+    it('writes slashes as they are and non-ASCII as \\u escapes, so the editor can read the same text back', function () {
+        $doc = ['type' => 'doc', 'content' => [['type' => 'paragraph', 'content' => [['type' => 'text', 'text' => 'a/b 中文 😀']]]]];
+
+        $stored = castSet(json_encode($doc));
+
+        // not "\/": that made a text-only save differ from what the editor sent
+        expect($stored)->toContain('a/b')
+            ->and($stored)->not->toContain('\\/')
+            // unicode stays escaped: a host column in MySQL utf8 (3-byte) would refuse the emoji as it is
+            ->and($stored)->toContain('\u4e2d\u6587')
+            ->and($stored)->toContain('\ud83d\ude00')
+            ->and(json_decode($stored, true))->toBe($doc);
+    });
+
+    it('writes slashes as they are when it is given an array', function () {
+        $stored = castSet(['type' => 'doc', 'content' => [['type' => 'image', 'attrs' => ['src' => 'https://cdn.test/editor/a.png']]]]);
+
+        expect($stored)->toContain('"src":"https://cdn.test/editor/a.png"');
+    });
+
+    it('does not mark a legacy row dirty when the same document is assigned again', function () {
+        $legacy = '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"a\\/b \\u4e2d\\u6587"}]}]}';
+        $same = json_encode(json_decode($legacy, true), JSON_UNESCAPED_SLASHES);
+        $model = new TiptapCastModel;
+        $model->setRawAttributes(['body' => $legacy], true);
+
+        expect($legacy)->toContain('a\\/b')->and($same)->not->toBe($legacy);
+
+        $model->body = $same;
+        expect($model->isDirty('body'))->toBeFalse();
+
+        $model->body = json_decode($legacy, true);
+        expect($model->isDirty('body'))->toBeFalse();
+    });
+
+    it('still marks a row dirty when the document changed', function () {
+        $legacy = '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"a\\/b"}]}]}';
+        $model = new TiptapCastModel;
+        $model->setRawAttributes(['body' => $legacy], true);
+
+        $model->body = '{"type":"doc","content":[{"type":"paragraph","content":[{"type":"text","text":"a/c"}]}]}';
+        expect($model->isDirty('body'))->toBeTrue();
+
+        $model = new TiptapCastModel;
+        $model->setRawAttributes(['body' => $legacy], true);
+        $model->body = null;
+        expect($model->isDirty('body'))->toBeTrue();
+    });
+
+    it('compares what is not a document as the strings they are', function () {
+        $model = new TiptapCastModel;
+        $model->setRawAttributes(['body' => '<p>one</p>'], true);
+
+        $model->body = '<p>two</p>';
+        expect($model->isDirty('body'))->toBeTrue();
+
+        $model->body = '<p>one</p>';
+        expect($model->isDirty('body'))->toBeFalse();
     });
 
     it('stores null for empty content', function () {
@@ -308,7 +368,7 @@ describe('AsTiptapContent', function () {
 
 function tiptapDoc(string $src): string
 {
-    return json_encode(['type' => 'doc', 'content' => [['type' => 'image', 'attrs' => ['src' => $src]]]]);
+    return json_encode(['type' => 'doc', 'content' => [['type' => 'image', 'attrs' => ['src' => $src]]]], JSON_UNESCAPED_SLASHES);
 }
 
 function tiptapPreviewSrc(string $name): string
