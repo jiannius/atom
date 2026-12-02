@@ -37,20 +37,44 @@ export default (config) => {
                 || (!name && this.$root.contains(e.target))
             ) {
                 this.$root.close();
-                this.$root.removeAttribute('data-open');
-                this.$root.removeAttribute('data-atom-modal-slide-left');
-                this.$root.removeAttribute('data-atom-modal-slide-bottom');
-                this.$root.removeAttribute('data-atom-modal-slide');
-                this.$root.removeAttribute('data-atom-modal');
-                this.$dispatch('closed', config.name)
+                this.cleanUp();
             }
         },
 
+        cleanUp () {
+            this.$root.removeAttribute('data-open');
+            this.$root.removeAttribute('data-atom-modal-slide-left');
+            this.$root.removeAttribute('data-atom-modal-slide-bottom');
+            this.$root.removeAttribute('data-atom-modal-slide');
+            this.$root.removeAttribute('data-atom-modal');
+            this.$dispatch('closed', config.name)
+        },
+
         escapeClose () {
-            // keydown.escape is always prevented in the template so the native
-            // cancel/close never bypasses our attribute cleanup; only close
-            // when the modal is escapable.
+            // only close when the modal is escapable
             if (this.escapable) this.closeModal()
+        },
+
+        // The browser's own Escape fires `cancel` on the dialog when focus is not
+        // inside it (keydown.escape never reaches the dialog then, e.g. focus fell
+        // to <body> after a re-render removed the focused button). With focus
+        // inside, the keydown handler prevents the default, so no cancel fires and
+        // the two never both run for one key press. Always prevent the native close
+        // and go through closeModal() (or stay open when not escapable), so the
+        // cleanup and `closed` always run. The data-open guard keeps a second
+        // cancel from dispatching `closed` twice.
+        cancel (e) {
+            e.preventDefault()
+
+            if (this.$root.hasAttribute('data-open')) this.escapeClose()
+        },
+
+        // Safety net: a dialog closed some way that cannot be prevented (a cancel
+        // the browser refuses to let us cancel, a form method="dialog") still gets
+        // its cleanup and `closed`, once. closeModal() has removed data-open before
+        // this fires, so its own close() does not come back here.
+        closedNatively () {
+            if (this.$root.hasAttribute('data-open')) this.cleanUp()
         },
 
         backdropClick (e) {
