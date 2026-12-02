@@ -36,7 +36,9 @@ class TimeSeries
     public const MAX_BUCKETS = 5000;
 
     /**
-     * Run the series on a copy of the query: its own selects and ordering are replaced, its wheres, joins and scopes are kept.
+     * Run the series on a copy of the query: its own selects and ordering are replaced, its wheres (kept as one group, so an `orWhere`
+     * cannot escape the date range), joins and scopes are kept. A query that already groups, filters groups, limits, pages, is distinct or
+     * unions would give wrong totals, so it throws.
      *
      * @param  QueryBuilder|EloquentBuilder  $query
      * @param  string|array{0: string, 1?: string}  $aggregate
@@ -56,6 +58,8 @@ class TimeSeries
 
         // an Eloquent builder applies its global scopes here; either way `cloneWithout()` below works on a copy
         $base = $query instanceof EloquentBuilder ? $query->toBase() : $query;
+        self::refuseShapedQuery($base);
+
         $driver = $base->getConnection()->getDriverName();
         $grammar = $base->getGrammar();
 
@@ -63,17 +67,50 @@ class TimeSeries
         $storageOffset = $range['from']->setTimezone($storage)->utcOffset();
         $bucket = self::bucketSql($driver, $grammar->wrap(self::identifier($column)), $interval, $storageOffset, $range['offset']);
 
-        $rows = $base
-            ->cloneWithout(['columns', 'orders'])
-            ->cloneWithoutBindings(['select', 'order'])
+        // the caller's wheres become one group, so `a OR b` cannot turn into `a OR (b AND range)`
+        $query = $base->cloneWithout(['columns', 'orders', 'wheres'])->cloneWithoutBindings(['select', 'order', 'where']);
+        $query->addNestedWhereQuery($base);
+
+        $rows = $query
             ->selectRaw($bucket.' as '.$grammar->wrap('atom_bucket').', '.self::aggregateSql($grammar, $function, $aggregateColumn).' as '.$grammar->wrap('atom_value'))
-            ->where($column, '>=', $range['from']->setTimezone($storage)->format('Y-m-d H:i:s'))
-            ->where($column, $range['wholeDay'] ? '<' : '<=', $range['end']->setTimezone($storage)->format('Y-m-d H:i:s'))
+            ->where($column, '>=', self::bound($range['from'], $storage))
+            ->where($column, $range['wholeDay'] ? '<' : '<=', self::bound($range['end'], $storage))
             ->groupByRaw($grammar->wrap('atom_bucket'))
             ->get()
             ->mapWithKeys(fn ($row) => [(string) $row->atom_bucket => is_numeric($row->atom_value) ? $row->atom_value + 0 : 0]);
 
         return collect($buckets)->map(fn (array $bucket) => $bucket + ['value' => $rows->get($bucket['period'], 0)])->values();
+    }
+
+    /**
+     * A query that already groups, limits or unions cannot be bucketed by adding a group: several rows would share a bucket, or the
+     * limit would cut the series.
+     */
+    protected static function refuseShapedQuery($base): void
+    {
+        $present = collect([
+            'groupBy' => ! empty($base->groups),
+            'having' => ! empty($base->havings),
+            'limit' => $base->limit !== null,
+            'offset' => $base->offset !== null,
+            'distinct' => (bool) $base->distinct,
+            'union' => ! empty($base->unions),
+        ])->filter()->keys();
+
+        if ($present->isNotEmpty()) {
+            throw new InvalidArgumentException('timeSeries() cannot run on a query with '.$present->implode(', ').': it would give wrong totals. Build the series on a plain query.');
+        }
+    }
+
+    /**
+     * A date-time as the text the column holds: in the storage zone, with the fraction only when there is one (a `.000000` would sort
+     * after the same second stored without it, on a database that compares text).
+     */
+    protected static function bound(CarbonImmutable $instant, string $storage): string
+    {
+        $instant = $instant->setTimezone($storage);
+
+        return $instant->format($instant->micro === 0 ? 'Y-m-d H:i:s' : 'Y-m-d H:i:s.u');
     }
 
     /**
@@ -139,7 +176,8 @@ class TimeSeries
             $end = $end->startOfDay()->addDay();
         }
 
-        if ($end->lt($start)) {
+        // a whole-day end is already the midnight after its day, so a start at that midnight is a range that ends the day before
+        if ($wholeDay ? $end->lte($start) : $end->lt($start)) {
             throw new InvalidArgumentException('timeSeries() range ends before it starts.');
         }
 

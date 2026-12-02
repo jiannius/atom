@@ -1,5 +1,6 @@
 <?php
 
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\GenericUser;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
@@ -88,6 +89,25 @@ describe('the viewer\'s day', function () {
         expect(seriesValues(DB::table('ts_events')->timeSeries('at', '2026-10-26', '2026-10-27', 'day', 'count', 'UTC')))->toBe(['2026-10-26' => 1, '2026-10-27' => 0]);
     });
 
+    it('keeps the fraction of an instant end', function () {
+        Schema::create('ts_micro_events', function ($table) {
+            $table->id();
+            $table->dateTime('at', 6);
+        });
+
+        DB::table('ts_micro_events')->insert([
+            ['at' => '2026-10-26 15:59:59.500000'], // 23:59:59.5 in Kuala Lumpur
+            ['at' => '2026-10-26 15:59:59.900000'], // SQLite rounds to the millisecond, so not .999999
+            ['at' => '2026-10-26 16:00:00.000000'], // the next day
+        ]);
+
+        $end = CarbonImmutable::parse('2026-10-26 23:59:59.999999', 'Asia/Kuala_Lumpur'); // what now()->endOfDay() is
+        $half = CarbonImmutable::parse('2026-10-26 23:59:59.500000', 'Asia/Kuala_Lumpur');
+
+        expect(seriesValues(DB::table('ts_micro_events')->timeSeries('at', '2026-10-26', $end, 'day')))->toBe(['2026-10-26' => 2])
+            ->and(seriesValues(DB::table('ts_micro_events')->timeSeries('at', '2026-10-26', $half, 'day')))->toBe(['2026-10-26' => 1]);
+    });
+
     it('takes an instant as an end, the last one included', function () {
         seriesRows([['2026-10-26 00:00:00'], ['2026-10-26 12:00:00'], ['2026-10-26 12:00:01']]);
 
@@ -156,6 +176,34 @@ describe('the buckets', function () {
         ]);
     });
 
+    it('buckets by week and month on the viewer\'s calendar when the app is stored in another zone', function () {
+        // the app writes Kuala Lumpur time (UTC+8); the viewer reads UTC
+        config()->set('app.timezone', 'Asia/Kuala_Lumpur');
+
+        // stored 07:59:59 and 08:00:00 on the 26th are 23:59:59 on Sunday the 25th and 00:00 on Monday the 26th in UTC; likewise 31 Oct / 1 Nov
+        seriesRows([['2026-10-26 07:59:59'], ['2026-10-26 08:00:00'], ['2026-11-01 07:59:59'], ['2026-11-01 08:00:00']]);
+
+        $week = DB::table('ts_events')->timeSeries('at', '2026-10-19', '2026-10-30', 'week', 'count', 'UTC');
+        $month = DB::table('ts_events')->timeSeries('at', '2026-10-01', '2026-11-30', 'month', 'count', 'UTC');
+
+        expect(seriesValues($week))->toBe(['2026-10-19' => 1, '2026-10-26' => 1])
+            ->and(seriesValues($month))->toBe(['2026-10' => 3, '2026-11' => 1]);
+    });
+
+    it('buckets a week range across the New Year, keyed by the Monday', function () {
+        // 2027-01-01 is a Friday, so the week of Monday 28 Dec holds the New Year; Sunday 3 Jan 23:59:59 and Monday 4 Jan 00:00 local split it
+        seriesRows([['2026-12-27 16:00:00'], ['2026-12-28 16:00:00'], ['2026-12-31 16:00:00'], ['2027-01-03 15:59:59'], ['2027-01-03 16:00:00'], ['2027-01-10 16:00:00']]);
+
+        // from a Tuesday: the first week is the one that holds it, and the row before the range (Monday 28 Dec 00:00) stays out
+        $series = DB::table('ts_events')->timeSeries('at', '2026-12-29', '2027-01-11', 'week');
+
+        expect($series->all())->toBe([
+            ['period' => '2026-12-28', 'label' => '28 Dec', 'value' => 3],
+            ['period' => '2027-01-04', 'label' => '4 Jan', 'value' => 1],
+            ['period' => '2027-01-11', 'label' => '11 Jan', 'value' => 1],
+        ]);
+    });
+
     it('fills a gap with 0, in order', function () {
         seriesRows([['2026-10-02 00:00:00'], ['2026-10-06 00:00:00'], ['2026-10-06 01:00:00']]);
 
@@ -221,6 +269,21 @@ describe('the query', function () {
         expect($query->toSql())->toBe($sql)->and($query->getBindings())->toBe(['b']);
     });
 
+    it('keeps an orWhere inside the date range', function () {
+        // the 5th is before the range but inside its first month bucket, where a flat `kind = a OR (kind = b AND range)` would count it
+        seriesRows([['2026-10-05 00:00:00'], ['2026-10-15 00:00:00'], ['2026-10-20 00:00:00'], ['2026-10-25 00:00:00']]);
+        DB::table('ts_events')->whereIn('at', ['2026-10-05 00:00:00', '2026-10-15 00:00:00'])->update(['kind' => 'a']);
+        DB::table('ts_events')->where('at', '2026-10-20 00:00:00')->update(['kind' => 'b']);
+        DB::table('ts_events')->where('at', '2026-10-25 00:00:00')->update(['kind' => 'c']);
+
+        $eloquent = TimeSeriesEvent::query()->where('kind', 'a')->orWhere('kind', 'b');
+        $plain = DB::table('ts_events')->where('kind', 'a')->orWhere('kind', 'b');
+
+        expect(seriesValues($eloquent->timeSeries('at', '2026-10-10', '2026-10-31', 'month')))->toBe(['2026-10' => 2])
+            ->and(seriesValues($plain->timeSeries('at', '2026-10-10', '2026-10-31', 'month')))->toBe(['2026-10' => 2])
+            ->and(seriesValues($plain->timeSeries('at', '2026-10-10', '2026-10-31', 'week')))->toBe(['2026-10-05' => 0, '2026-10-12' => 1, '2026-10-19' => 1, '2026-10-26' => 0]);
+    });
+
     it('takes a qualified column', function () {
         seriesRows([['2026-10-01 00:00:00']]);
 
@@ -238,6 +301,14 @@ describe('what it refuses', function () {
         'a sum with no column' => [fn () => DB::table('ts_events')->timeSeries('at', '2026-10-01', '2026-10-02', 'day', 'sum'), 'needs a column'],
         'an unknown interval' => [fn () => DB::table('ts_events')->timeSeries('at', '2026-10-01', '2026-10-02', 'hour'), 'interval must be one of'],
         'a range that ends first' => [fn () => DB::table('ts_events')->timeSeries('at', '2026-10-05', '2026-10-01'), 'ends before it starts'],
+        'a range reversed by one day' => [fn () => DB::table('ts_events')->timeSeries('at', '2026-10-02', '2026-10-01'), 'ends before it starts'],
+        'a query that groups' => [fn () => DB::table('ts_events')->groupBy('kind')->timeSeries('at', '2026-10-01', '2026-10-02'), 'with groupBy'],
+        'a query with a having' => [fn () => DB::table('ts_events')->groupBy('kind')->having('kind', '>', 'a')->timeSeries('at', '2026-10-01', '2026-10-02'), 'groupBy, having'],
+        'a query with a limit' => [fn () => DB::table('ts_events')->limit(5)->timeSeries('at', '2026-10-01', '2026-10-02'), 'with limit'],
+        'a query with an offset' => [fn () => DB::table('ts_events')->offset(5)->timeSeries('at', '2026-10-01', '2026-10-02'), 'with offset'],
+        'a distinct query' => [fn () => DB::table('ts_events')->distinct()->timeSeries('at', '2026-10-01', '2026-10-02'), 'with distinct'],
+        'a union' => [fn () => DB::table('ts_events')->union(DB::table('ts_events'))->timeSeries('at', '2026-10-01', '2026-10-02'), 'with union'],
+        'an Eloquent query that groups' => [fn () => TimeSeriesEvent::query()->groupBy('kind')->timeSeries('at', '2026-10-01', '2026-10-02'), 'with groupBy'],
         'a date that is not one' => [fn () => DB::table('ts_events')->timeSeries('at', 'not a date', '2026-10-01'), 'could not read'],
         'a zone that is not one' => [fn () => DB::table('ts_events')->timeSeries('at', '2026-10-01', '2026-10-02', 'day', 'count', 'Mars/Base'), 'could not read'],
         'a series too long to draw' => [fn () => DB::table('ts_events')->timeSeries('at', '1970-01-01', '2026-10-01', 'day'), 'more than 5000 buckets'],
