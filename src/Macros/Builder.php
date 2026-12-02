@@ -5,6 +5,7 @@ namespace Jiannius\Atom\Macros;
 use Illuminate\Support\Facades\DB;
 use Jiannius\Atom\Services\DateRange;
 use Jiannius\Atom\Services\TableSort;
+use Jiannius\Atom\Services\TimeSeries;
 
 class Builder
 {
@@ -430,8 +431,31 @@ class Builder
     }
 
     /**
+     * Count or total the rows into one bucket per day, week, month or year, in the viewer's timezone, with every bucket present
+     * (a gap is 0). Returns a collection of `['period' => '2026-10-26', 'label' => '26 Oct', 'value' => 12]`.
+     *
+     * `$from` and `$to` are instants, or a bare `Y-m-d` (a whole day in `$tz`, last day included). `$interval` is day, week (starts
+     * Monday), month or year; null picks one from the length of the range. `$aggregate` is `count`, or `['sum', 'col']` (also avg,
+     * min, max). `$tz` defaults to `Carbon::getLocalTimezone()`. See `Services\TimeSeries` for what the database must hold.
+     *
+     * @param  \DateTimeInterface|string  $from
+     * @param  \DateTimeInterface|string  $to
+     * @param  string|array{0: string, 1?: string}  $aggregate
+     * @return \Illuminate\Support\Collection<int, array{period: string, label: string, value: int|float}>
+     */
+    public function timeSeries()
+    {
+        return function ($column, $from, $to, ?string $interval = null, $aggregate = 'count', ?string $tz = null) {
+            return TimeSeries::run($this, $column, $from, $to, $interval, $aggregate, $tz);
+        };
+    }
+
+    /**
      * Breakdown the query by date
      * this function will automatically detect to breakdown the query by year, month or days
+     *
+     * @deprecated Use timeSeries(): this groups by the stored (UTC) day but labels by the viewer's day, keys the days by day of the month
+     *             (on a range of 28 days or more the last day replaces the first) and writes MySQL only.
      */
     public function breakdown()
     {

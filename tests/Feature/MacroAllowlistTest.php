@@ -66,7 +66,7 @@ function atomRegisteredMacros(): array
 }
 
 it('registers exactly the macros atom documents, on exactly the classes it documents', function () {
-    $builder = ['breakdown', 'filter', 'randomCode', 'tableColumnType', 'tableColumns', 'toPage', 'toTable', 'whereDateBetween'];
+    $builder = ['breakdown', 'filter', 'randomCode', 'tableColumnType', 'tableColumns', 'timeSeries', 'toPage', 'toTable', 'whereDateBetween'];
 
     $expected = [
         \Illuminate\Database\Eloquent\Builder::class => $builder,
