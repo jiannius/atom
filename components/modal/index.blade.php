@@ -105,8 +105,8 @@ x-data="modal({
 x-on:atom-modal-show.window="showModal"
 x-on:atom-modal-close.window="closeModal"
 x-on:keydown.escape.stop.prevent="escapeClose"
-x-on:cancel.self="cancel"
-x-on:close.self="closedNatively"
+x-on:cancel.self="cancelModal"
+x-on:close.self="syncClosed"
 {{-- Chromium and Firefox let a page prevent only two cancels in a row, so a non-escapable modal also asks the browser not to close on Escape at all --}}
 @if (! $escapable) closedby="none" @endif
 @if ($dismissible) x-on:click="backdropClick" @endif

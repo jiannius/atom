@@ -37,11 +37,11 @@ export default (config) => {
                 || (!name && this.$root.contains(e.target))
             ) {
                 this.$root.close();
-                this.cleanUp();
+                this.resetModal();
             }
         },
 
-        cleanUp () {
+        resetModal () {
             this.$root.removeAttribute('data-open');
             this.$root.removeAttribute('data-atom-modal-slide-left');
             this.$root.removeAttribute('data-atom-modal-slide-bottom');
@@ -64,7 +64,7 @@ export default (config) => {
         // (or stay open when not escapable), so the cleanup and `closed` always run.
         // A dialog opened some other way (a raw showModal()) has no data-open and
         // keeps the browser's own Escape.
-        cancel (e) {
+        cancelModal (e) {
             if (!this.$root.hasAttribute('data-open')) return
 
             e.preventDefault()
@@ -77,10 +77,10 @@ export default (config) => {
         // own close() it finds data-open already gone, and after a close and a
         // reopen in the same tick it finds the dialog open again; neither is a
         // native close.
-        closedNatively () {
+        syncClosed () {
             if (this.$root.open || !this.$root.hasAttribute('data-open')) return
 
-            this.cleanUp()
+            this.resetModal()
         },
 
         backdropClick (e) {
