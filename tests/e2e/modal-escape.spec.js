@@ -78,13 +78,14 @@ test('escapable: false holds with focus on the body and with focus inside', asyn
 
   expect(await blurToBody(page)).toBe(true)
 
-  // Chromium lets a page prevent only a couple of cancels in a row without a user gesture in between
-  for (let i = 0; i < 4; i++) {
-    await page.keyboard.press('Escape')
-    await page.waitForTimeout(150)
-    await expect(dialog).toBeVisible()
-    await expect(dialog).toHaveAttribute('data-open', '')
-  }
+  // Chromium lets a page prevent only a couple of cancels in a row, so a cancel listener alone passes two presses and fails the
+  // third. Press four times with nothing in between and read the state after: an evaluate or an expect poll between presses
+  // counts as user activation in Chromium and re-arms the cancel, which would hide the need for closedby="none".
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Escape')
+  await page.waitForTimeout(300)
+  await expect(dialog).toBeVisible()
+  await expect(dialog).toHaveAttribute('data-open', '')
+  expect(await counter(page, '__lockedClosed')).toBe(0)
 
   await dialog.getByRole('heading').click()
   await page.keyboard.press('Escape')
@@ -138,6 +139,68 @@ test('a dialog closed natively still gets its cleanup and one closed event', asy
   await expect(page.locator('[data-dismissed]')).toHaveText('1')
   await page.waitForTimeout(300)
   expect(await counter(page, '__closed')).toBe(1)
+})
+
+test('a close and a reopen in one tick keeps the dialog open and says closed once', async ({ page }) => {
+  await page.goto('/atom/e2e/modal-escape')
+
+  const dialog = dialogFor(page, 'esc-basic')
+  await page.locator('[data-open="basic"]').click()
+  await expect(dialog).toBeVisible()
+
+  // what a host's `closed` handler or a Livewire response that closes and then shows does: the close event queued by the
+  // first close() arrives after the dialog is open again
+  await page.evaluate(() => {
+    window.dispatchEvent(new CustomEvent('atom-modal-close', { detail: { name: 'esc-basic' } }))
+    window.dispatchEvent(new CustomEvent('atom-modal-show', { detail: { name: 'esc-basic' } }))
+  })
+  await page.waitForTimeout(300)
+
+  expect(await dialog.evaluate((el) => el.open)).toBe(true)
+  await expect(dialog).toHaveAttribute('data-open', '')
+  await expect(dialog).toHaveAttribute('data-atom-modal', 'true')
+  // the one closed is the genuine close; the queued native close event must not add a second
+  expect(await counter(page, '__closed')).toBe(1)
+  await expect(page.locator('[data-dismissed]')).toHaveText('1')
+})
+
+test('a dialog opened with a raw showModal() keeps the browser Escape', async ({ page }) => {
+  await page.goto('/atom/e2e/modal-escape')
+
+  const dialog = dialogFor(page, 'esc-basic')
+  // not opened by atom: no data-open
+  await page.evaluate(() => document.querySelector('dialog[x-data*="esc-basic"]').showModal())
+  await expect(dialog).toBeVisible()
+  await expect(dialog).not.toHaveAttribute('data-open')
+
+  expect(await blurToBody(page)).toBe(true)
+  await page.keyboard.press('Escape')
+
+  await expect(dialog).toBeHidden()
+  expect(await counter(page, '__closed')).toBe(0)
+})
+
+test('Escape with focus on the body closes neither a non-escapable modal nor the escapable one under it', async ({ page }) => {
+  await page.goto('/atom/e2e/modal-escape')
+
+  const outer = dialogFor(page, 'esc-second')
+  const pinned = dialogFor(page, 'esc-pinned')
+  await page.locator('[data-open="outer2"]').click()
+  await expect(outer).toBeVisible()
+  await outer.locator('[data-open-pinned]').click()
+  await expect(pinned).toBeVisible()
+
+  expect(await blurToBody(page)).toBe(true)
+  // nothing in between the presses (see the escapable: false test)
+  for (let i = 0; i < 4; i++) await page.keyboard.press('Escape')
+  await page.waitForTimeout(300)
+
+  await expect(pinned).toBeVisible()
+  await expect(pinned).toHaveAttribute('data-open', '')
+  await expect(outer).toBeVisible()
+  await expect(outer).toHaveAttribute('data-open', '')
+  expect(await counter(page, '__pinnedClosed')).toBe(0)
+  expect(await counter(page, '__outer2Closed')).toBe(0)
 })
 
 test('closing with the X dispatches closed once, not again from the close event', async ({ page }) => {

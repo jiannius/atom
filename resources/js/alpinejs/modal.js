@@ -59,22 +59,28 @@ export default (config) => {
         // inside it (keydown.escape never reaches the dialog then, e.g. focus fell
         // to <body> after a re-render removed the focused button). With focus
         // inside, the keydown handler prevents the default, so no cancel fires and
-        // the two never both run for one key press. Always prevent the native close
-        // and go through closeModal() (or stay open when not escapable), so the
-        // cleanup and `closed` always run. The data-open guard keeps a second
-        // cancel from dispatching `closed` twice.
+        // the two never both run for one key press. For a modal atom opened (it
+        // carries data-open), prevent the native close and go through closeModal()
+        // (or stay open when not escapable), so the cleanup and `closed` always run.
+        // A dialog opened some other way (a raw showModal()) has no data-open and
+        // keeps the browser's own Escape.
         cancel (e) {
-            e.preventDefault()
+            if (!this.$root.hasAttribute('data-open')) return
 
-            if (this.$root.hasAttribute('data-open')) this.escapeClose()
+            e.preventDefault()
+            this.escapeClose()
         },
 
         // Safety net: a dialog closed some way that cannot be prevented (a cancel
         // the browser refuses to let us cancel, a form method="dialog") still gets
-        // its cleanup and `closed`, once. closeModal() has removed data-open before
-        // this fires, so its own close() does not come back here.
+        // its cleanup and `closed`, once. `close` is queued, so after closeModal()'s
+        // own close() it finds data-open already gone, and after a close and a
+        // reopen in the same tick it finds the dialog open again; neither is a
+        // native close.
         closedNatively () {
-            if (this.$root.hasAttribute('data-open')) this.cleanUp()
+            if (this.$root.open || !this.$root.hasAttribute('data-open')) return
+
+            this.cleanUp()
         },
 
         backdropClick (e) {

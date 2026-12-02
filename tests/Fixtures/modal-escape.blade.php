@@ -30,4 +30,16 @@
             <h2>Inner</h2>
         </atom:modal>
     </atom:modal>
+
+    {{-- a non-escapable modal on top of an escapable one: Escape closes neither --}}
+    <button type="button" data-open="outer2" x-data x-on:click="atom.modal('esc-second').show()">Open outer 2</button>
+
+    <atom:modal name="esc-second" x-on:closed.self="window.__outer2Closed = (window.__outer2Closed || 0) + 1">
+        <h2>Outer 2</h2>
+        <button type="button" data-open-pinned x-data x-on:click="atom.modal('esc-pinned').show()">Open pinned</button>
+
+        <atom:modal name="esc-pinned" :escapable="false" x-on:closed.self="window.__pinnedClosed = (window.__pinnedClosed || 0) + 1">
+            <h2>Pinned</h2>
+        </atom:modal>
+    </atom:modal>
 </div>
