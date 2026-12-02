@@ -8,7 +8,11 @@
 it('keeps the keys of the modal scope to the known list', function () {
     $source = file_get_contents(__DIR__.'/../../resources/js/alpinejs/modal.js');
 
-    preg_match_all('/^ {8}(\w+)(?: \(|:)/m', $source, $matches);
+    // keys of the returned object sit at 8 spaces: `key: value`, `key (...) {`, `key() {`, `async key (`, `get key (`
+    preg_match_all('/^ {8}(?:async\s+|get\s+|set\s+)?(\w+)\s*(?:\(|:)/m', $source, $matches);
+
+    // a floor, so a change of indentation or style cannot make the list below pass by matching nothing
+    expect(count($matches[1]))->toBeGreaterThanOrEqual(9);
 
     expect($matches[1])->toEqualCanonicalizing([
         'name',

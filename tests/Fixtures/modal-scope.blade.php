@@ -11,6 +11,8 @@
         <button type="button" data-cancel wire:click="cancel">cancel</button>
         <button type="button" data-clean-up wire:click="cleanUp">cleanUp</button>
         <button type="button" data-closed-natively wire:click="closedNatively">closedNatively</button>
-        <button type="button" data-all wire:click="cleanUp(); closedNatively(); cancel()">all three</button>
+        <button type="button" data-cancel-later wire:click="$refresh; cancel()">$refresh; cancel()</button>
+        <button type="button" data-clean-up-later wire:click="$refresh; cleanUp()">$refresh; cleanUp()</button>
+        <button type="button" data-closed-natively-later wire:click="$refresh; closedNatively()">$refresh; closedNatively()</button>
     </atom:modal>
 </div>
