@@ -48,6 +48,7 @@ class E2EServiceProvider extends ServiceProvider
         Livewire::component('atom-e2e-date-range-morph', DateRangeMorphFixture::class);
         Livewire::component('atom-e2e-date-picker-time-morph', DatePickerTimeMorphFixture::class);
         Livewire::component('atom-e2e-dropdown-morph', DropdownMorphFixture::class);
+        Livewire::component('atom-e2e-modal-escape', ModalEscapeFixture::class);
         Livewire::component('atom-e2e-date-picker-typed', DatePickerTypedFixture::class);
         Livewire::component('atom-e2e-select-sibling-sync', SelectSiblingSyncFixture::class);
         Livewire::component('atom-e2e-safe-url-breadcrumbs', SafeUrlBreadcrumbsFixture::class);
@@ -87,6 +88,7 @@ class E2EServiceProvider extends ServiceProvider
         Route::middleware('web')->get('/atom/e2e/editor-writeback', fn () => view('atom::e2e.editor-writeback'));
         // where EditorWritebackModel says it stored an image: a 1x1 png
         Route::get('/atom/e2e/editor-writeback/stored.png', fn () => response(base64_decode('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg=='), 200, ['Content-Type' => 'image/png']));
+        Route::middleware('web')->get('/atom/e2e/modal-escape', fn () => view('atom::e2e.modal-escape'));
         Route::middleware('web')->get('/atom/e2e/modal-form-close', fn () => view('atom::e2e.modal-form-close'));
         // The stylesheet tests/consumer/build.mjs compiled with a consumer's Tailwind (floor or latest), for a page
         // that opts in through <atom:html :styles>. 404 when it has not been built, so a missing build is loud.
