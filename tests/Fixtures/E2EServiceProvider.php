@@ -43,6 +43,7 @@ class E2EServiceProvider extends ServiceProvider
         Livewire::component('atom-e2e-sticky-selection', StickySelectionFixture::class);
         Livewire::component('atom-e2e-input-morph', InputMorphFixture::class);
         Livewire::component('atom-e2e-table-loading', TableLoadingFixture::class);
+        Livewire::component('atom-e2e-table-row-toggle', TableRowToggleFixture::class);
         Livewire::component('atom-e2e-table-search-chip', TableSearchChipFixture::class);
         Livewire::component('atom-e2e-table-search-chip-live', TableSearchChipLiveFixture::class);
         Livewire::component('atom-e2e-date-range-morph', DateRangeMorphFixture::class);
@@ -75,6 +76,7 @@ class E2EServiceProvider extends ServiceProvider
         Route::middleware('web')->get('/atom/e2e/sticky-selection', fn () => view('atom::e2e.sticky-selection'));
         Route::middleware('web')->get('/atom/e2e/table-filters-more', fn () => view('atom::e2e.table-filters-more'));
         Route::middleware('web')->get('/atom/e2e/table-loading', fn () => view('atom::e2e.table-loading'));
+        Route::middleware('web')->get('/atom/e2e/table-row-toggle', fn () => view('atom::e2e.table-row-toggle'));
         Route::middleware('web')->get('/atom/e2e/table-layout', fn () => view('atom::e2e.table-layout'));
         Route::middleware('web')->get('/atom/e2e/table-search-chip', fn () => view('atom::e2e.table-search-chip'));
         Route::middleware('web')->get('/atom/e2e/table-search-chip-live', fn () => view('atom::e2e.table-search-chip-live'));

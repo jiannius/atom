@@ -1,0 +1,77 @@
+<div
+class="group/table space-y-4" x-data="{}"
+x-on:table-filter:changed.window="if ($wire._table?.checkboxes?.length || $wire._table?.select_all) $wire.resetTableCheckboxes()"
+data-atom-table>
+    
+        
+    <div class="relative">
+        <div class="overflow-hidden rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 shadow-xs divide-y divide-zinc-200 dark:divide-zinc-700">
+            <div class="relative overflow-x-auto">
+                                    <div class="animate-pulse divide-y divide-zinc-200 dark:divide-zinc-700" data-atom-table-skeleton>
+                                                    <div class="py-4 px-4" data-atom-table-skeleton-row>
+                                <div
+style="width: 45%; height: 10px;"
+class="rounded-xl bg-zinc-300"
+></div>
+                            </div>
+                                                    <div class="py-4 px-4" data-atom-table-skeleton-row>
+                                <div
+style="width: 70%; height: 10px;"
+class="rounded-xl bg-zinc-300"
+></div>
+                            </div>
+                                                    <div class="py-4 px-4" data-atom-table-skeleton-row>
+                                <div
+style="width: 55%; height: 10px;"
+class="rounded-xl bg-zinc-300"
+></div>
+                            </div>
+                                                    <div class="py-4 px-4" data-atom-table-skeleton-row>
+                                <div
+style="width: 80%; height: 10px;"
+class="rounded-xl bg-zinc-300"
+></div>
+                            </div>
+                                                    <div class="py-4 px-4" data-atom-table-skeleton-row>
+                                <div
+style="width: 50%; height: 10px;"
+class="rounded-xl bg-zinc-300"
+></div>
+                            </div>
+                                            </div>
+                            </div>
+
+                    </div>
+
+        
+        <div
+        wire:loading.flex
+        wire:target="gotoPage,nextPage,previousPage,_table.sort.column,_table.sort.direction,_table.max_rows,_table.show_trashed"
+        class="absolute inset-0 z-10 justify-center rounded-lg bg-white/60 dark:bg-zinc-800/60"
+        data-atom-table-loading>
+            
+            <div class="sticky top-0 h-dvh max-h-full flex items-center">
+                <span aria-hidden="true" class="inline-flex shrink-0  *:w-full *:h-full sticky top-4 bottom-4 size-6 text-zinc-500" data-atom-icon>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+      <style>
+         .spinner_ajPY {
+            transform-origin: center;
+            animation: spinner_AtaB 1s infinite linear
+         }
+
+         @keyframes spinner_AtaB {
+            100% {
+               transform: rotate(360deg)
+            }
+         }
+      </style>
+      <path d="M12,1A11,11,0,1,0,23,12,11,11,0,0,0,12,1Zm0,19a8,8,0,1,1,8-8A8,8,0,0,1,12,20Z" opacity=".25" />
+      <path
+         d="M10.14,1.16a11,11,0,0,0-9,8.92A1.59,1.59,0,0,0,2.46,12,1.52,1.52,0,0,0,4.11,10.7a8,8,0,0,1,6.66-6.61A1.42,1.42,0,0,0,12,2.69h0A1.57,1.57,0,0,0,10.14,1.16Z"
+         class="spinner_ajPY" />
+   </svg>
+</span>            </div>
+        </div>
+    </div>
+</div>
+

@@ -6,6 +6,7 @@
     'trashed' => false,
     'selectAll' => false,
     'stickySelection' => false,
+    'rowsToggleWhenSelected' => false,
 ])
 
 @php
@@ -37,6 +38,30 @@ $onFilterChanged = $stickySelection
 // makes the flow impossible. The two bars stack there.
 $showHeader = $stickySelection ? 'true' : '!$wire._table.checkboxes.length';
 
+// `rows-toggle-when-selected`: while anything is ticked, a click on a row that has a checkbox cell ticks or unticks that row instead of opening
+// it (its `href`, `wire:navigate`, `wire:click` or `x-on:click`), so a stray click cannot throw the selection away. One capture listener on
+// the table root, read at click time: the row prints nothing for it, and a table without the prop prints no listener, attribute or hint.
+// The row's own checkbox is the one in a cell that is its direct child (a table nested in the row has checkboxes of its own, header included).
+// A click on a control inside the row (a link, button, field, label, an element with an interactive role, a `tabindex`, `data-atom-row-ignore`,
+// or any `wire:click*`, `x-on:click*` or `@click*` attribute: the checkbox and the actions cell carry one, so they keep their own click)
+// and Ctrl or Cmd with a click are left alone. The tick is the checkbox's own click, so select-all mode and sticky selection behave as for
+// a click on the box (that click lands on the box itself, which the guard skips, so it is not read again).
+// What would open the row right after the last tick went is swallowed, not passed on: a second click of a double-click (`e.detail > 1`) and a
+// click that ends a drag-select of the row's text (a selection that starts or ends in this row; one elsewhere on the page does not count)
+// while rows are ticked. Each is stopped on a toggle row only, and does not tick.
+$rowsToggle = (bool) $rowsToggleWhenSelected;
+$rowsToggleTicked = '$wire._table?.checkboxes?.length || $wire._table?.select_all';
+$rowsToggleInteractive = 'a, button, input, select, textarea, label, summary, [contenteditable], [role=button], [role=link], [role=menuitem], [role=checkbox], [role=switch], [tabindex], [data-atom-row-ignore]';
+$rowsToggleGuard = "for (const n of e.composedPath()) { if (n === row) break; if (n.nodeType !== 1) continue; if (n.matches('$rowsToggleInteractive') || n.getAttributeNames().some((a) => ['wire:click', 'x-on:click', '@click'].some((p) => a.startsWith(p)))) return }";
+$rowsToggleClick = $rowsToggle
+    ? "(e) => { if (e.ctrlKey || e.metaKey) return; const row = e.composedPath().find((n) => n.nodeType === 1 && n.hasAttribute('data-atom-table-row')); const box = row?.querySelector(':scope > td > [data-atom-table-checkbox]'); if (!box || row.closest('[data-atom-table]') !== e.currentTarget) return; $rowsToggleGuard const ticked = !!($rowsToggleTicked); const sel = window.getSelection(); if (e.detail > 1 || (ticked && sel && !sel.isCollapsed && sel.rangeCount && (row.contains(sel.anchorNode) || row.contains(sel.focusNode)))) { e.stopPropagation(); e.preventDefault(); return } if (!ticked) return; e.stopPropagation(); e.preventDefault(); box.click() }"
+    : '';
+
+// the hint is built here, not in an `@if`, so a table without the prop prints exactly the bytes it did (an `@if` adds Livewire's block markers)
+$rowsToggleHint = $rowsToggle ? '<span class="shrink-0 text-xs text-zinc-400" data-atom-table-rows-toggle-hint>'.e(t('atom::messages.untick-to-open-record')).'</span>' : '';
+
+$rowsToggleAttributes = $rowsToggle ? ['x-on:click.capture' => $rowsToggleClick, 'data-atom-rows-toggle' => true] : [];
+
 if (!$showSkeleton && !is_bool($empty)) {
     if ($paginate) $empty = !$paginate->total();
     else $empty = isset($rows) && !strip_tags($rows->toHtml());
@@ -44,7 +69,7 @@ if (!$showSkeleton && !is_bool($empty)) {
 @endphp
 
 <div
-{{ $attributes->merge(['x-data' => '{}'])->class('group/table space-y-4') }}
+{{ $attributes->merge(['x-data' => '{}', ...$rowsToggleAttributes])->class('group/table space-y-4') }}
 x-on:table-filter:changed.window="{!! $onFilterChanged !!}"
 data-atom-table>
     @if (isset($checked) && $checked->isNotEmpty())
@@ -55,7 +80,7 @@ data-atom-table>
                     <div>
                         <span x-text="$wire._table.select_all ? {{ $total }} : $wire._table.checkboxes.length"></span> {{ t('atom::messages.selected') }}
                     </div>
-                </div>
+                </div>{!! $rowsToggleHint !!}
 
                 @if ($canSelectAll)
                     {{-- offer cross-page select-all once a subset is chosen, then a way back out --}}
