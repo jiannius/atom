@@ -93,6 +93,16 @@ Helper methods on the trait (`modal()`, `toast()`, `alert()`, `confirm()`, `acti
 
 Tests: `tests/Feature/TableStateGateTest.php`; the fixture with a toggle is `TableTrashedFixture`. Each branch was mutation-checked.
 
+### `rows-toggle-when-selected` (opt-in, 3.39.0; #235)
+
+`<atom:table rows-toggle-when-selected>` makes a click on a row that has a checkbox cell tick or untick it while anything is ticked (`$_table.checkboxes` non-empty or `select_all`), instead of opening its `href`, `wire:navigate`, `wire:click` or `x-on:click`. It is ONE `x-on:click.capture` listener on the table root plus `data-atom-rows-toggle`, built in `components/table/index.blade.php`: no JS file changed (`dist/` is untouched), a row prints nothing for it, and a table without the prop prints the same bytes as before (`tests/Feature/TableRowsToggleTest.php` holds 19 recorded shapes in `tests/Fixtures/table-goldens/`; regenerate with `ATOM_WRITE_GOLDENS=1` only on a tree known to print what the last release printed). Worth knowing before touching it:
+
+- **v3's row has no click guard of its own** (v4's does, `Attributes::rowGuard()`), so the listener carries its own copy of the interactive-control selector and the `wire:click*` / `x-on:click*` / `@click*` attribute-name walk. It only decides whether the *toggle* applies; a control that does not stop its own click still reaches the row's handler, as it always did. The tick is the row checkbox's own `.click()`: the checkbox (a `div`, not an input) and the actions cell carry an `x-on:click` attribute, so the guard skips the synthetic click and it is not read twice.
+- **The row's checkbox is `:scope > td > [data-atom-table-checkbox]`**, never a plain `querySelector`: a row with no checkbox cell that holds a table of its own would otherwise find that table's header checkbox. A row of a nested table belongs to the nested table (`row.closest('[data-atom-table]') === e.currentTarget`).
+- **No Enter handling:** v3 rows are not focusable and never had an Enter handler. v4's keyboard half has no counterpart here.
+- The hint ("Untick all to open a record") is built in PHP and printed with `{!! !!}`, not an `@if`, for the same reason as v4: an `@if` adds Livewire's block markers to a table that does not opt in.
+- Tests: `tests/e2e/table-rows-toggle.spec.js` (fixture `TableRowToggleFixture`). Each guard was mutation-checked (ticked check, `stopPropagation`, Ctrl/Cmd, `select_all`, nested table, double-click, selection, guard, own-checkbox lookup).
+
 ### reCAPTCHA fails closed on a missing token
 
 `Services\Recaptcha::verify()` takes `mixed` (`$_recaptcha` is a public property a client can set to anything) and, once `services.recaptcha.secret_key` is set, rejects a missing, empty or non-string token, and a Google response whose `hostname` is neither the request's host nor the host of `app.url` (both compared lower-cased without a trailing dot; skipped when Google sends none, and when the secret or site key is one of Google's published v2 test keys, which answer `testkey.google.com`). It still fails open with no secret, a bad secret (`missing-input-secret`, `invalid-input-secret`, `bad-request`) or Google unreachable. A form with `recaptcha` but no site key mints no token, so site key and secret go together. `tests/Feature/RecaptchaTest.php`.

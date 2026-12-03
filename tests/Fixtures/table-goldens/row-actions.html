@@ -1,0 +1,193 @@
+<div
+class="group/table space-y-4" x-data="{}"
+x-on:table-filter:changed.window="if ($wire._table?.checkboxes?.length || $wire._table?.select_all) $wire.resetTableCheckboxes()"
+data-atom-table>
+            <template x-if="$wire._table.checkboxes.length || $wire._table.select_all" hidden>
+            <div class="min-h-10 flex items-center gap-3" data-atom-table-checked>
+                <div class="shrink-0 flex items-center gap-2 text-sm font-medium text-zinc-400">
+                    <span aria-hidden="true" class="inline-flex shrink-0  *:w-full *:h-full size-5" data-atom-icon>
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M11.602 13.7599L13.014 15.1719L21.4795 6.7063L22.8938 8.12051L13.014 18.0003L6.65 11.6363L8.06421 10.2221L10.189 12.3469L11.6025 13.7594L11.602 13.7599ZM11.6037 10.9322L16.5563 5.97949L17.9666 7.38977L13.014 12.3424L11.6037 10.9322ZM8.77698 16.5873L7.36396 18.0003L1 11.6363L2.41421 10.2221L3.82723 11.6352L3.82604 11.6363L8.77698 16.5873Z"></path></svg>
+</span>                    <div>
+                        <span x-text="$wire._table.select_all ? 0 : $wire._table.checkboxes.length"></span> Selected
+                    </div>
+                </div>
+
+                
+                
+                <div class="grow flex items-center gap-3">
+                    <button type="button">Delete</button>
+                </div>
+            </div>
+        </template>
+    
+        
+    <div class="relative">
+        <div class="overflow-hidden rounded-lg bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-800 shadow-xs divide-y divide-zinc-200 dark:divide-zinc-700">
+            <div class="relative overflow-x-auto">
+                                    <table class="min-w-full text-zinc-800 divide-y divide-zinc-200 dark:divide-zinc-700">
+                                                    <thead data-atom-table-columns>
+                                <tr >
+                                    <th class="p-1 bg-zinc-100 dark:bg-transparent border-b border-zinc-200 dark:border-zinc-700 sticky top-0 z-1 [:where(&amp;)]:whitespace-nowrap w-10 text-left">
+    <div
+        class="py-1.5 px-3 inline-flex items-center gap-2 uppercase text-sm text-zinc-500 font-medium leading-6 tracking-wider justify-start ">
+        <div class="grow">
+                            <div class="size-5 rounded-md border flex items-center justify-center cursor-pointer border-zinc-300 bg-white dark:bg-white/10 dark:border-white/10 *:text-white dark:*:text-white/10 data-[checked]:border-zinc-900 data-[checked]:bg-zinc-900 data-[checked]:dark:bg-white data-[checked]:dark:border-white data-[checked]:text-white data-[checked]:dark:*:text-zinc-900" x-data="{
+                    get rowCheckboxes () {
+                        return [...this.$el.closest('table').querySelectorAll('tbody [data-atom-table-checkbox]')]
+                    },
+
+                    // ids of the rows on the CURRENT page (data attr, not the
+                    // reactive data-checked — avoids a read race on toggle)
+                    get pageIds () {
+                        return this.rowCheckboxes.map(cb => cb.dataset.checkboxId).filter(id => id != null)
+                    },
+
+                    // checked when every current-page row is selected, so the
+                    // indicator no longer lies across pages (it used to compare
+                    // the total selected count to the current page's row count)
+                    get allChecked () {
+                        if ($wire._table.select_all) return true
+                        let selected = ($wire._table.checkboxes || []).map(String)
+                        return this.pageIds.length > 0 && this.pageIds.every(id => selected.includes(String(id)))
+                    },
+
+                    toggle () {
+                        // leaving select-all clears everything in one go
+                        if ($wire._table.select_all) return $wire.resetTableCheckboxes()
+
+                        let target = !this.allChecked
+                        this.rowCheckboxes.forEach(cb => {
+                            let isChecked = cb.hasAttribute('data-checked')
+                            if ((target && !isChecked) || (!target && isChecked)) cb.click()
+                        })
+                    },
+                }" x-on:click="toggle()" x-bind:data-checked="allChecked" data-atom-table-checkbox>
+    <span aria-hidden="true" class="inline-flex shrink-0  *:w-full *:h-full size-3" data-atom-icon>
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
+</span></div>
+                    </div>
+
+            </div>
+</th>
+<th class="p-1 bg-zinc-100 dark:bg-transparent border-b border-zinc-200 dark:border-zinc-700 sticky top-0 z-1 [:where(&amp;)]:whitespace-nowrap  text-left">
+    <div
+        class="py-1.5 px-3 inline-flex items-center gap-2 uppercase text-sm text-zinc-500 font-medium leading-6 tracking-wider justify-start ">
+        <div class="grow">
+                            Name
+                    </div>
+
+            </div>
+</th>
+                                </tr>
+                            </thead>
+                        
+                                                    <tbody class="divide-y divide-zinc-200 dark:divide-zinc-700" data-atom-table-rows>
+                                <tr 
+    x-on:click="() => window.location.href = '\/items\/1'"
+class="hover:bg-zinc-50 dark:hover:bg-zinc-700/20 cursor-pointer"
+data-atom-table-row>
+    <td x-on:click.stop class="py-3 px-4 [:where(&amp;)]:whitespace-nowrap text-zinc-800 dark:text-zinc-200 w-10  text-left justify-start">
+        <div class="size-5 rounded-md border flex items-center justify-center cursor-pointer border-zinc-300 bg-white dark:bg-white/10 dark:border-white/10 *:text-white dark:*:text-white/10 data-[checked]:border-zinc-900 data-[checked]:bg-zinc-900 data-[checked]:dark:bg-white data-[checked]:dark:border-white data-[checked]:text-white data-[checked]:dark:*:text-zinc-900" data-checkbox-id="1" x-on:click="if ($wire._table.select_all) $wire.set('_table.select_all', false)
+            $wire._table.checkboxes.toggle('1')" x-bind:data-checked="$wire._table.select_all || $wire._table.checkboxes.includes('1')" data-atom-table-checkbox>
+    <span aria-hidden="true" class="inline-flex shrink-0  *:w-full *:h-full size-3" data-atom-icon>
+    <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor"><path stroke-linecap="round" stroke-linejoin="round" d="m4.5 12.75 6 6 9-13.5" /></svg>
+</span></div>
+    </td>
+<td class="py-3 px-4 [:where(&amp;)]:whitespace-nowrap text-zinc-800 dark:text-zinc-200   text-left justify-start">
+        Ada
+    </td>
+<td x-on:click.stop class="py-3 px-4 w-10 text-right" data-atom-table-actions>
+    <div
+x-data="dropdown({
+    locked: false,
+    placement: 'bottom-start',
+})"
+class="group/dropdown [:where(&amp;)]:relative [:where(&amp;_[data-atom-menu])]:transition [:where(&amp;_[data-atom-menu])]:duration-300 [:where(&amp;_[data-atom-menu])]:ease-in-out [:where(&amp;_[data-atom-menu])]:opacity-0 [:where(&amp;[data-open]_[data-atom-menu])]:opacity-100"
+data-atom-dropdown>
+    <button class="group/button relative items-center justify-center overflow-hidden inline-flex whitespace-nowrap font-medium transition-colors outline-offset-1 disabled:pointer-events-none disabled:cursor-default disabled:opacity-50 [&amp;.is-loading]:opacity-50 [&amp;.is-loading]:pointer-events-none focus:outline-1 bg-transparent border border-transparent text-zinc-600 dark:text-zinc-400 focus:outline-zinc-200 hover:bg-zinc-100 hover:text-zinc-800 dark:hover:bg-zinc-700 dark:hover:text-zinc-300 size-8 rounded-md" type="button" aria-label="Ellipsis" data-atom-button>
+    <div class="absolute inset-0 items-center justify-center hidden group-[.is-loading]/button:flex ">
+        <span aria-hidden="true" class="inline-flex shrink-0  *:w-full *:h-full size-4" data-atom-icon>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+      <style>
+         .spinner_ajPY {
+            transform-origin: center;
+            animation: spinner_AtaB 1s infinite linear
+         }
+
+         @keyframes spinner_AtaB {
+            100% {
+               transform: rotate(360deg)
+            }
+         }
+      </style>
+      <path d="M12,1A11,11,0,1,0,23,12,11,11,0,0,0,12,1Zm0,19a8,8,0,1,1,8-8A8,8,0,0,1,12,20Z" opacity=".25" />
+      <path
+         d="M10.14,1.16a11,11,0,0,0-9,8.92A1.59,1.59,0,0,0,2.46,12,1.52,1.52,0,0,0,4.11,10.7a8,8,0,0,1,6.66-6.61A1.42,1.42,0,0,0,12,2.69h0A1.57,1.57,0,0,0,10.14,1.16Z"
+         class="spinner_ajPY" />
+   </svg>
+</span>    </div>
+
+    <div class="inline-flex items-center justify-center gap-2 group-[.is-loading]/button:opacity-0 ">
+                    <span aria-hidden="true" class="inline-flex shrink-0  *:w-full *:h-full shrink-0 size-4" data-atom-icon>
+    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ellipsis-icon lucide-ellipsis">
+      <circle cx="12" cy="12" r="1" />
+      <circle cx="19" cy="12" r="1" />
+      <circle cx="5" cy="12" r="1" />
+   </svg>
+</span>        
+        
+
+            </div>
+</button>
+        <div role="menu" class="[:where(&amp;)]:min-w-48 p-[.3125rem] rounded-lg shadow-xs border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 focus:outline-hidden" data-atom-menu popover>
+    <button type="button" role="menuitem" data-atom-menu-item="data-atom-menu-item" class="flex items-center gap-2 w-full py-2 px-3 rounded-md text-left text-zinc-800 dark:text-white focus:outline-none disabled:pointer-events-none disabled:cursor-default [:where([data-atom-menu]_&amp;)]:my-1 first:[:where([data-atom-menu]_&amp;)]:mt-0 last:[:where([data-atom-menu]_&amp;)]:mb-0 focus:bg-zinc-800/5 dark:focus:bg-zinc-700 hover:bg-zinc-800/5 dark:hover:bg-zinc-600">
+    
+    <div class="grow leading-tight whitespace-nowrap truncate">
+        Edit
+    </div>
+
+    
+    </button>
+</div>
+</div>
+</td>
+</tr>
+                            </tbody>
+                        
+                                            </table>
+                            </div>
+
+                    </div>
+
+        
+        <div
+        wire:loading.flex
+        wire:target="gotoPage,nextPage,previousPage,_table.sort.column,_table.sort.direction,_table.max_rows,_table.show_trashed"
+        class="absolute inset-0 z-10 justify-center rounded-lg bg-white/60 dark:bg-zinc-800/60"
+        data-atom-table-loading>
+            
+            <div class="sticky top-0 h-dvh max-h-full flex items-center">
+                <span aria-hidden="true" class="inline-flex shrink-0  *:w-full *:h-full sticky top-4 bottom-4 size-6 text-zinc-500" data-atom-icon>
+    <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+      <style>
+         .spinner_ajPY {
+            transform-origin: center;
+            animation: spinner_AtaB 1s infinite linear
+         }
+
+         @keyframes spinner_AtaB {
+            100% {
+               transform: rotate(360deg)
+            }
+         }
+      </style>
+      <path d="M12,1A11,11,0,1,0,23,12,11,11,0,0,0,12,1Zm0,19a8,8,0,1,1,8-8A8,8,0,0,1,12,20Z" opacity=".25" />
+      <path
+         d="M10.14,1.16a11,11,0,0,0-9,8.92A1.59,1.59,0,0,0,2.46,12,1.52,1.52,0,0,0,4.11,10.7a8,8,0,0,1,6.66-6.61A1.42,1.42,0,0,0,12,2.69h0A1.57,1.57,0,0,0,10.14,1.16Z"
+         class="spinner_ajPY" />
+   </svg>
+</span>            </div>
+        </div>
+    </div>
+</div>
+

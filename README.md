@@ -488,7 +488,7 @@ The four window-level overlays (`alert`, `toast`, `confirm`) are usually dropped
 | --- | ------------- |
 | `<atom:form>` | `inset`. Wraps form, handles auto loading state on submit. |
 | `<atom:form.modal>` | `name`, `cols` (`auto`, `1`, `2`, `3`), `submit` (Save label), `dismissible`, `escapable`, `closeable`. Modal + form + sticky bar: Save on the left, and on the right the optional named slots `actions` (anything that should stay visible while the form scrolls, e.g. a running total) and `delete`, in that order. With only `delete`, or neither, the markup is unchanged. |
-| `<atom:table>` | `empty`, `paginate`, `maxRows` (array of row options), `skeleton`, `trashed`, `selectAll`, `stickySelection`. Slots: `columns`, `rows`, `header`, `checked` (bulk-action bar), `footer`. Children: `<atom:table.column>`, `<atom:table.row>`, `<atom:table.cell>`, `<atom:table.checkbox>`, `<atom:table.search>`, `<atom:table.filters>`, `<atom:table.trashed>`, `<atom:table.actions>`, `<atom:table.pagination>`. Driven by `$_table` state on the Livewire component. See [Table selection](#table-selection). |
+| `<atom:table>` | `empty`, `paginate`, `maxRows` (array of row options), `skeleton`, `trashed`, `selectAll`, `stickySelection`, `rowsToggleWhenSelected` (default `false`; see [Rows that tick while rows are selected](#rows-that-tick-while-rows-are-selected)). Slots: `columns`, `rows`, `header`, `checked` (bulk-action bar), `footer`. Children: `<atom:table.column>`, `<atom:table.row>`, `<atom:table.cell>`, `<atom:table.checkbox>`, `<atom:table.search>`, `<atom:table.filters>`, `<atom:table.trashed>`, `<atom:table.actions>`, `<atom:table.pagination>`. Driven by `$_table` state on the Livewire component. See [Table selection](#table-selection). |
 | `<atom:tabs>` | `tabs` (array), `size` (`sm`), `variant` (`button`, `border`). Child: `<atom:tabs.item>`. |
 | `<atom:list>` | `heading`, `scrollable` (default `true`). Child: `<atom:list.item>`. |
 | `<atom:menu>` | `popover`. Child: `<atom:menu.item>`. |
@@ -665,6 +665,37 @@ table that doesn't opt in is unaffected. It deliberately does **not** default to
 `newQuery()` on the model — that would make the prop work with no override, but stays
 tenant-safe only where scoping is a global scope, and the consuming app is the only party
 that can say what "unfiltered but still scoped" means.
+
+### Rows that tick while rows are selected — `rows-toggle-when-selected`
+
+A row with an `href` (or a `wire:click`) opens on any click. On a table used to build a batch, one stray click on a row
+opens the record and the ticks are lost. Add `rows-toggle-when-selected` and, **while anything is ticked** (a checked
+row, or select-all), a click on a row that has a checkbox cell ticks or unticks that row instead; with nothing ticked the
+rows open as before. Opt-in: a table without the prop prints exactly the markup it did.
+
+```blade
+<atom:table :paginate="$this->items" rows-toggle-when-selected>
+```
+
+- A click on a link, button, field, `<label>`, `<summary>`, a `role="button"` or `menuitem` element, anything with a
+  `wire:click*`, `x-on:click*` or `@click*` attribute, a `tabindex` or `data-atom-row-ignore` inside the row stays that
+  control's: atom does not tick the row for it. The checkbox cell and the row's own ⋯ (`<atom:table.actions>`) already
+  carry such an attribute, so they keep their own click. As in any row of 3.x, a control that does not stop its own click
+  still lets it reach the row's `href` or `wire:click`: put `x-on:click.stop` on it, as you do today.
+- Ctrl or Cmd with a click is left alone: the row does what it always did and is not ticked.
+- A row with no checkbox cell keeps its own behaviour. The tick is the checkbox's own click, so select-all mode (which
+  leaves it) and `:sticky-selection` work as they do for a click on the box.
+- The checked bar prints a short hint, "Untick all to open a record" (translatable through `atom::messages.untick-to-open-record`).
+  The prop pairs with a `checked` bulk bar: without a `checked` slot rows still toggle, but no bar or hint shows.
+- What would open the row right after the last tick went is swallowed, not followed: the second click of a double-click,
+  and the click that ends a drag-select of the row's text while rows are ticked. On a toggle row, a double-click with
+  nothing ticked therefore opens it once.
+- A row of 3.x is not focusable, so there is no Enter handling: a row a host made focusable with its own `tabindex` and
+  `x-on:keydown.enter` keeps that handler.
+
+The prop works from one capture-phase listener on the table (it also catches a row's `wire:click` and `x-on:click`);
+nothing is printed on the rows. A click it toggles is stopped there (`stopPropagation()`), so a `document` or `window`
+click listener (an `x-on:click.window`, or `@click.outside` on another component) does not see it.
 
 ### Clearing from a custom filter control
 
@@ -1338,6 +1369,10 @@ class Search implements WebAction
 ```
 
 Actions without `authorize()` are callable by anyone, including guests — which is right for something like `GetOptions` (country and dial-code lists on public forms) and wrong for almost everything else. An action inheriting from an opted-in parent inherits the contract.
+
+### Upgrading to 3.39.0
+
+New and additive: `<atom:table rows-toggle-when-selected>` (see "Rows that tick while rows are selected"). What a host that does nothing will notice: nothing. A table without the prop prints exactly the markup it printed in 3.38.8 (held by the golden files in `tests/Fixtures/table-goldens`), no JavaScript changed (`dist/` is the same), and no existing component, prop or event changed. One new translation key, `atom::messages.untick-to-open-record`, is read only by a table that opts in; a host that publishes its own `messages` lang file needs it only if it uses the prop.
 
 ### Upgrading to 3.38.3
 
