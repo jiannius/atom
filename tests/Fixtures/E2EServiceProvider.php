@@ -78,6 +78,8 @@ class E2EServiceProvider extends ServiceProvider
         Livewire::component('atom-e2e-select-sibling-sync', SelectSiblingSyncFixture::class);
         Livewire::component('atom-e2e-select-stay-open', SelectStayOpenFixture::class);
         Livewire::component('atom-e2e-modal-escape', ModalEscapeFixture::class);
+        Livewire::component('atom-e2e-modal-navigate', ModalNavigateFixture::class);
+        Livewire::component('atom-e2e-modal-navigate-fields', ModalNavigateFieldsFixture::class);
         Livewire::component('atom-e2e-safe-url-breadcrumbs', SafeUrlBreadcrumbsFixture::class);
         Livewire::component('atom-e2e-form-error-toast', FormErrorToastFixture::class);
         Livewire::component('atom-e2e-form-toast-bar', FormToastBarFixture::class);
@@ -116,6 +118,7 @@ class E2EServiceProvider extends ServiceProvider
         Route::middleware('web')->get('/atom/e2e/modal-escape-layers', fn () => view('atom::e2e.modal-escape-layers'));
         Route::middleware('web')->get('/atom/e2e/modal-close-form', fn () => view('atom::e2e.modal-close-form'));
         Route::middleware('web')->get('/atom/e2e/modal-backdrop-drag', fn () => view('atom::e2e.modal-backdrop-drag'));
+        Route::middleware('web')->get('/atom/e2e/modal-navigate/{page?}', fn () => view('atom::e2e.modal-navigate'))->where('page', 'next|wired|redirect|script|task|dialogs|plain|fields|held|landing');
         Route::middleware('web')->get('/atom/e2e/select-native-reopen', fn () => view('atom::e2e.select-native-reopen'));
         Route::middleware('web')->get('/atom/e2e/input-morph', fn () => view('atom::e2e.input-morph'));
         Route::middleware('web')->get('/atom/e2e/stable-ids', fn () => view('atom::e2e.stable-ids'));

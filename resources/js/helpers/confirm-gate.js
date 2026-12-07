@@ -179,6 +179,10 @@ const ask = (e, el, newTab) => {
 }
 
 export default () => {
+    // A wire:navigate closes an open modal without `closed` (components/modal), so the focus return waiting for one goes with the page. Left
+    // behind, it would take the next confirm's `closed` as its own and focus the trigger of a menu that outlived the swap (@persist).
+    document.addEventListener('livewire:navigating', forgetPending)
+
     window.addEventListener('click', (e) => {
         let el = gated(e)
 

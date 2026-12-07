@@ -3,6 +3,8 @@ wire:ignore
 x-cloak
 x-data="lightbox()"
 x-on:lightbox.window="open($event.target)"
+{{-- removing `open`, not close(), before a wire:navigate page swap (see the modal) --}}
+x-on:livewire:navigating.document="$root.open && ($root.removeAttribute('open'), $root.removeAttribute('data-open'))"
 x-on:keydown.left.prevent="prev()"
 x-on:keydown.right.prevent="next()"
 x-on:close="$el.removeAttribute('data-open')"

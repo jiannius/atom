@@ -40,8 +40,9 @@ const calendarProjects = engines.flatMap(({ browser, device }) => [
   { name: `${browser}-disabled`, dependencies: ['chromium'], use: { ...devices[device] }, testMatch: disabledRigSpecs },
   // The `confirm` prop's click gate and the table's checked-rows menu, for what an engine decides: a capture-phase click and a middle click on a link, Space
   // and Enter on a gated link, where the focus lands when a menu closes under a dialog (Safari does not focus a button on click), and the popover and dialog
-  // layers closing together. CI runs them in the calendar job (`e2e-engines`), after its calendar projects.
-  { name: `${browser}-confirm`, dependencies: ['chromium'], use: { ...devices[device] }, testMatch: /(confirm-prop|table-checked-menu)\.spec\.js$/ },
+  // layers closing together. `modal-navigate` is with them for the top layer: a dialog whose `open` is removed before a wire:navigate swap stays modal, with
+  // the page inert, until the element leaves the document (a `@persist` one included). CI runs them in the calendar job (`e2e-engines`), after its calendar projects.
+  { name: `${browser}-confirm`, dependencies: ['chromium'], use: { ...devices[device] }, testMatch: /(confirm-prop|table-checked-menu|modal-navigate)\.spec\.js$/ },
   // The table's totals lines: one colspan="100" cell per line, whose layout (spare columns, a hidden column, a trailing actions column, print) is the
   // engine's to decide. CI runs it in the calendar job (`e2e-engines`) after the confirm specs.
   { name: `${browser}-totals`, dependencies: ['chromium'], use: { ...devices[device] }, testMatch: /table-totals\.spec\.js$/ },
