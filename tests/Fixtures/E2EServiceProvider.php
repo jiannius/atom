@@ -51,6 +51,8 @@ class E2EServiceProvider extends ServiceProvider
         Livewire::component('atom-e2e-dropdown-morph', DropdownMorphFixture::class);
         Livewire::component('atom-e2e-modal-escape', ModalEscapeFixture::class);
         Livewire::component('atom-e2e-modal-scope', ModalScopeFixture::class);
+        Livewire::component('atom-e2e-modal-navigate', ModalNavigateFixture::class);
+        Livewire::component('atom-e2e-modal-navigate-fields', ModalNavigateFieldsFixture::class);
         Livewire::component('atom-e2e-date-picker-typed', DatePickerTypedFixture::class);
         Livewire::component('atom-e2e-select-sibling-sync', SelectSiblingSyncFixture::class);
         Livewire::component('atom-e2e-safe-url-breadcrumbs', SafeUrlBreadcrumbsFixture::class);
@@ -94,6 +96,7 @@ class E2EServiceProvider extends ServiceProvider
         Route::middleware('web')->get('/atom/e2e/modal-escape', fn () => view('atom::e2e.modal-escape'));
         Route::middleware('web')->get('/atom/e2e/modal-scope', fn () => view('atom::e2e.modal-scope'));
         Route::middleware('web')->get('/atom/e2e/modal-form-close', fn () => view('atom::e2e.modal-form-close'));
+        Route::middleware('web')->get('/atom/e2e/modal-navigate/{page?}', fn () => view('atom::e2e.modal-navigate'))->where('page', 'next|wired|redirect|script|task|dialogs|plain|fields|held|landing');
         // The stylesheet tests/consumer/build.mjs compiled with a consumer's Tailwind (floor or latest), for a page
         // that opts in through <atom:html :styles>. 404 when it has not been built, so a missing build is loud.
         Route::get('/atom/e2e/consumer-css/{name}', function (string $name) {
