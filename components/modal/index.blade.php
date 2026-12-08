@@ -99,6 +99,18 @@ x-on:atom-modal-close.window="closeModal"
 x-on:keydown.escape.stop="escapeClose"
 x-on:cancel.self="cancelModal"
 x-on:close.self="syncClosed"
+{{-- A wire:navigate caches the page as it is left, and a dialog still open there comes back on Back as a non-modal one that cannot be closed.
+     Not close(): it hands the focus back, so a focused field in here would fire blur and change while its Alpine and Livewire listeners are
+     still on. Removing `open` fires no `close` and no `closed`. It leaves a modal in the top layer, with the page inert, until the element
+     leaves the document, which the swap does (to a @persist dialog too): do not use this where no swap follows. --}}
+x-on:livewire:navigating.document="$root.open && (
+    $root.removeAttribute('open'),
+    $root.removeAttribute('data-open'),
+    $root.removeAttribute('data-atom-modal'),
+    $root.removeAttribute('data-atom-modal-slide'),
+    $root.removeAttribute('data-atom-modal-slide-left'),
+    $root.removeAttribute('data-atom-modal-slide-bottom')
+)"
 @if (! $escapable) closedby="none" @endif
 @if ($dismissible) x-on:pointerdown="backdropPress" x-on:click="backdropClick" @endif
 {{ $attributes->class($classes) }}>
