@@ -21,6 +21,8 @@ wire:ignore.self
 x-data="command({ name: @js($name) })"
 x-on:atom-command-show.window="showCommand"
 x-on:atom-command-close.window="closeCommand"
+{{-- removing `open`, not close(), before a wire:navigate page swap (see the modal) --}}
+x-on:livewire:navigating.document="$root.open && ($root.removeAttribute('open'), $root.removeAttribute('data-open'), open = false, text = '')"
 x-on:keydown.escape.stop.prevent="closeCommand"
 @if ($shortcut) x-on:keydown.{{ $shortcut }}.window.prevent="toggle" @endif
 x-on:click="backdropClick"
