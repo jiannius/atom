@@ -99,7 +99,7 @@ trait AtomComponent
      */
     public function updatingAtomComponent($name, $value)
     {
-        if (is_string($name) && str_starts_with($name, '_table') && TableSort::isUnsafeUpdate($name, $value, (bool) $this->_tableTrashed)) {
+        if (is_string($name) && str_starts_with($name, '_table') && TableSort::isUnsafeUpdate($name, $value, (bool) $this->_tableTrashed, $this::class)) {
             abort(403, 'Invalid table state.');
         }
     }
