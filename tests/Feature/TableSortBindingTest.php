@@ -151,6 +151,27 @@ it('refuses an old-scheme signature turned into a new one by signing the new sch
     Livewire::test(RawSortFixture::class)->set('_table.sort.column', $forged)->assertForbidden();
 });
 
+it('does not hand out the signing key through one old-scheme signature', function () {
+    // The old scheme signed any string under the app key. The new scheme's key must not be a value
+    // that could be: hmac(app.key, 'table-sort:v2|') was one, so signing that string the old way
+    // and using it as the key forged any new token offline.
+    $appKey = (string) config('app.key');
+    $evil = 'id; select 1';
+    $input = 'table-sort:v2|'.RawSortFixture::class."\0".$evil;
+
+    foreach (['table-sort:v2|', 'table-sort:v2', 'atom:table-sort:v2', 'table-sort'] as $signedTheOldWay) {
+        $leakedKey = hash_hmac('sha256', $signedTheOldWay, $appKey, true);
+        $forged = 'raw:'.hash_hmac('sha256', $input, $leakedKey).':'.$evil;
+
+        expect(TableSort::isUnsafeFromClient($forged, RawSortFixture::class))->toBeTrue()
+            ->and(TableSort::expression($forged, RawSortFixture::class))->toBeNull();
+    }
+
+    Livewire::test(RawSortFixture::class)
+        ->set('_table.sort.column', 'raw:'.hash_hmac('sha256', $input, hash_hmac('sha256', 'table-sort:v2|', $appKey, true)).':'.$evil)
+        ->assertForbidden();
+});
+
 it('ties a single-file component (an anonymous class) to its Livewire name, not to its PHP class name', function () {
     // PHP numbers an anonymous class by how many were compiled before it in the request, so
     // the render and the update of one page can disagree on get_class()

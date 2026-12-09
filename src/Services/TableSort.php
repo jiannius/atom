@@ -288,14 +288,15 @@ class TableSort
 
     /**
      * HMAC a raw sort expression and its component (see componentOf()) under SCHEME. The key is
-     * derived from the app key for this scheme alone: a signature made the old way (the expression
-     * under the app key itself, which a view that signs a browser-chosen value can be made to
-     * produce) can never verify, whatever it signed. The component holds no NUL (a class name or
+     * derived from the app key by HKDF (not by an HMAC of the app key: the old scheme signed any
+     * string under the app key itself, which a view that signs a browser-chosen value could be made
+     * to produce, so an HMAC-derived key was one old signature away from being handed out). No
+     * signature made the old way can verify, whatever it signed, and none reveals the key. The component holds no NUL (a class name or
      * `livewire:<name>`), so no expression can shift the boundary between the two.
      */
     protected static function mac(string $expression, string $component) : string
     {
-        $key = hash_hmac('sha256', static::SCHEME, (string) config('app.key'), true);
+        $key = hash_hkdf('sha256', (string) config('app.key'), 32, static::SCHEME);
 
         return hash_hmac('sha256', static::SCHEME.$component."\0".$expression, $key);
     }
