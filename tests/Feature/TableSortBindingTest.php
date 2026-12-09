@@ -89,7 +89,7 @@ it('applies no sort to a token another component printed that reached the state 
 
     $test = Livewire::test(RawSortOtherFixture::class);
 
-    // set from PHP: updatingAtomComponent() never fires, so toTable() has to refuse it by itself
+    // set from PHP: the update listener never fires, so toTable() has to refuse it by itself
     $test->instance()->_table['sort']['column'] = $tokens['amount * -1'];
     $test->instance()->_table['sort']['direction'] = 'asc';
 
