@@ -256,7 +256,7 @@ class TableSort
             return substr($column, 4);
         }
 
-        return hash_equals(static::mac($parsed[1], $component), $parsed[0]) ? $parsed[1] : null;
+        return $component !== '' && hash_equals(static::mac($parsed[1], $component), $parsed[0]) ? $parsed[1] : null;
     }
 
     /**
@@ -266,7 +266,7 @@ class TableSort
     {
         $parsed = static::parse($column);
 
-        return $parsed !== null && hash_equals(static::mac($parsed[1], $component), $parsed[0]);
+        return $component !== '' && $parsed !== null && hash_equals(static::mac($parsed[1], $component), $parsed[0]);
     }
 
     /**

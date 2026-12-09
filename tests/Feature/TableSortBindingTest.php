@@ -171,6 +171,12 @@ it('ties a single-file component (an anonymous class) to its Livewire name, not 
         ->and(TableSort::componentOf(null))->toBe('')
         ->and(TableSort::componentOf(new RawSortFixture))->toBe(RawSortFixture::class);
 
+    // no component (outside Livewire, or an unnamed anonymous one) is no identity: nothing verifies
+    $noComponent = TableSort::sign('amount', '');
+
+    expect(TableSort::isUnsafeFromClient($noComponent, ''))->toBeTrue()
+        ->and(TableSort::expression($noComponent, ''))->toBeNull();
+
     $signed = TableSort::sign('amount', TableSort::componentOf($renderTime));
 
     expect(TableSort::isUnsafeFromClient($signed, TableSort::componentOf($updateTime)))->toBeFalse()
