@@ -1,8 +1,10 @@
 <?php
 
+use Jiannius\Atom\Services\TableSort;
 use Jiannius\Atom\Tests\Fixtures\Item;
 use Jiannius\Atom\Tests\Fixtures\RawSortFixture;
 use Jiannius\Atom\Tests\Fixtures\RawSortOtherFixture;
+use Livewire\Component;
 use Livewire\Livewire;
 
 /**
@@ -125,13 +127,54 @@ it('refuses a token signed under another scheme version, even over the same comp
 
     $unversioned = 'raw:'.hash_hmac('sha256', RawSortFixture::class."\0".$expression, $key).':'.$expression;
     $v1 = 'raw:'.hash_hmac('sha256', 'table-sort:v1|'.RawSortFixture::class."\0".$expression, $key).':'.$expression;
-    $v2 = 'raw:'.hash_hmac('sha256', 'table-sort:v2|'.RawSortFixture::class."\0".$expression, $key).':'.$expression;
 
     Livewire::test(RawSortFixture::class)->set('_table.sort.column', $unversioned)->assertForbidden();
     Livewire::test(RawSortFixture::class)->set('_table.sort.column', $v1)->assertForbidden();
 
-    // the version in the prefix is the scheme itself: this is the token a column prints today
-    Livewire::test(RawSortFixture::class)->set('_table.sort.column', $v2)->assertOk();
+    // the token a column prints today is accepted
+    Livewire::test(RawSortFixture::class)
+        ->set('_table.sort.column', TableSort::sign($expression, RawSortFixture::class))
+        ->assertOk();
+});
+
+it('refuses an old-scheme signature turned into a new one by signing the new scheme\'s own input', function () {
+    // The old scheme signed the expression under the app key itself, and a view that signs a
+    // browser-chosen value could be made to sign any string: one that reads like the new scheme's
+    // input (scheme, class, NUL, expression) must not come out as a valid new-scheme token.
+    $evil = 'id; select 1';
+    $input = 'table-sort:v2|'.RawSortFixture::class."\0".$evil;
+    $forged = 'raw:'.hash_hmac('sha256', $input, (string) config('app.key')).':'.$evil;
+
+    expect(TableSort::isUnsafeFromClient($forged, RawSortFixture::class))->toBeTrue()
+        ->and(TableSort::expression($forged, RawSortFixture::class))->toBeNull();
+
+    Livewire::test(RawSortFixture::class)->set('_table.sort.column', $forged)->assertForbidden();
+});
+
+it('ties a single-file component (an anonymous class) to its Livewire name, not to its PHP class name', function () {
+    // PHP numbers an anonymous class by how many were compiled before it in the request, so
+    // the render and the update of one page can disagree on get_class()
+    $renderTime = new class extends Component {};
+    $updateTime = new class extends Component {};
+    $renderTime->setName('pages::users');
+    $updateTime->setName('pages::users');
+
+    $other = new class extends Component {};
+    $other->setName('pages::orders');
+
+    $unnamed = new class extends Component {};
+
+    expect(get_class($renderTime))->not->toBe(get_class($updateTime))
+        ->and(TableSort::componentOf($renderTime))->toBe(TableSort::componentOf($updateTime))
+        ->and(TableSort::componentOf($other))->not->toBe(TableSort::componentOf($renderTime))
+        ->and(TableSort::componentOf($unnamed))->toBe('')
+        ->and(TableSort::componentOf(null))->toBe('')
+        ->and(TableSort::componentOf(new RawSortFixture))->toBe(RawSortFixture::class);
+
+    $signed = TableSort::sign('amount', TableSort::componentOf($renderTime));
+
+    expect(TableSort::isUnsafeFromClient($signed, TableSort::componentOf($updateTime)))->toBeFalse()
+        ->and(TableSort::isUnsafeFromClient($signed, TableSort::componentOf($other)))->toBeTrue();
 });
 
 it('ignores an old-format token already in the page state: no sort, no error', function () {

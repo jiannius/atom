@@ -550,6 +550,8 @@ there's no server-side or cross-device state.
 
 `<atom:table.column sort="name">` sorts on a plain column; `sort="raw:created_at * -1"` sorts on a SQL expression. atom signs a `raw:` expression with the app key, the component's class and the expression, and `toTable()` only runs one that verifies for the component asking: a signed value from another table or component is refused (403 from the browser, ignored in the state). **Never render `:sort` from a public, unlocked property** (or any value the browser can set): atom signs whatever the view prints, so the browser could get an expression of its choosing signed for that component.
 
+A token belongs to the component whose view printed it, so the columns and the `toTable()` call must sit in the same component (a column in a slot of a child component is signed for the parent that renders the slot; a table in a child with its own `toTable()` is its own component). It is tied to the expression, not to a rendered column: a token stays valid for its component after its column leaves the view, or for a column only some users see, until atom changes the scheme. A `raw:` expression is never a place for something one user may see and another may not.
+
 ## Table selection
 
 Add `checkbox` to a header column and `:checkbox="$item->id"` to the matching cell:
@@ -853,7 +855,7 @@ Livewire's JS writes a list as `status[0]=a&status[1]=b`; a hand-written `status
 read correctly by PHP but rewritten by the browser on load. Generate links with the indexed form.
 
 Sort is not persisted. If it ever is, the URL value must be re-checked on mount with
-`TableSort::isUnsafeFromClient()`: `updatingAtomComponent()` only guards a browser update, and
+`TableSort::isUnsafeFromClient($column, TableSort::componentOf($this))`: `updatingAtomComponent()` only guards a browser update, and
 a URL value is not one. The seam is documented on `mountWithUrlFilters()`.
 
 `tests/Feature/UrlFiltersTest.php` and `tests/e2e/url-filters.spec.js` (fixture
@@ -1376,7 +1378,7 @@ Actions without `authorize()` are callable by anyone, including guests — which
 
 ### Upgrading to 3.39.2
 
-The signed `raw:` table sort (`<atom:table.column sort="raw:...">`) is now tied to the component it was rendered for: the signature covers the component's class as well as the expression, so a token printed by one component is refused by every other (#317). Declared sorts keep working with no change. **A page left open across the deploy** holds tokens signed the old way: a sorted-by-`raw:` table shows its default order on the next request (the old token is ignored, no error), and a click on a `raw:` column header gets a 403 until the page is reloaded. **Never render `:sort` from a public, unlocked property**; see [Table sorting](#table-sorting).
+The signed `raw:` table sort (`<atom:table.column sort="raw:...">`) is now tied to the component it was rendered for: the signature covers the component's class as well as the expression, so a token printed by one component is refused by every other (#317). Declared sorts keep working with no change. **A page left open across the deploy** holds tokens signed the old way: a sorted-by-`raw:` table shows its default order on the next request (the old token is ignored, no error), and a click on a `raw:` column header gets a 403 until the page is reloaded. **Never render `:sort` from a public, unlocked property**; see [Table sorting](#table-sorting). If you call `TableSort::sign()`, `isUnsafeFromClient()`, `isUnsafeUpdate()` or `expression()` yourself (atom's own views and macros are the only callers it expects), each now takes the component as its last argument: `TableSort::componentOf($component)`.
 
 ### Upgrading to 3.39.0
 

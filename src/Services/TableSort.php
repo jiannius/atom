@@ -38,12 +38,25 @@ class TableSort
     }
 
     /**
-     * The class a token is tied to: the Livewire component rendering or updating
-     * now, "" when there is none.
+     * What a token is tied to: the class of the Livewire component rendering or updating
+     * now, "" when there is none. A Livewire 4 single-file component is an anonymous class
+     * whose PHP name carries a counter of the anonymous classes compiled before it in that
+     * request, so it differs between the render and the update: those are tied to the name
+     * Livewire rebuilds the component from instead.
      */
     public static function componentOf(?object $component) : string
     {
-        return $component ? get_class($component) : '';
+        if (!$component) {
+            return '';
+        }
+
+        if ((new \ReflectionClass($component))->isAnonymous()) {
+            $name = method_exists($component, 'getName') ? (string) $component->getName() : '';
+
+            return $name !== '' ? 'livewire:'.$name : '';
+        }
+
+        return get_class($component);
     }
 
     /**
@@ -53,7 +66,7 @@ class TableSort
      * already quotes it safely, which is why only the "raw:" branch needs
      * this gate. A signature made for another component's class does not verify.
      */
-    public static function isUnsafeFromClient(string $column, string $component = '') : bool
+    public static function isUnsafeFromClient(string $column, string $component) : bool
     {
         return str_starts_with($column, 'raw:') && !static::isSignedAndValid($column, $component);
     }
@@ -66,7 +79,7 @@ class TableSort
      * "_table.sort" and "_table" wholesale are all checked, and so is a path deeper than
      * the leaf ("_table.sort.column.0"), which can only turn that leaf into an array.
      */
-    public static function isUnsafeUpdate(string $name, mixed $value, bool $trashedAllowed = false, string $component = '') : bool
+    public static function isUnsafeUpdate(string $name, mixed $value, bool $trashedAllowed, string $component) : bool
     {
         if (str_starts_with($name, '_table.sort.column.') || str_starts_with($name, '_table.sort.direction.')) {
             return true;
@@ -235,7 +248,7 @@ class TableSort
      * page left open across an upgrade keeps its old token in its state, and
      * the table then shows the default order.
      */
-    public static function expression(string $column, string $component = '') : ?string
+    public static function expression(string $column, string $component) : ?string
     {
         $parsed = static::parse($column);
 
@@ -274,11 +287,16 @@ class TableSort
     protected const SCHEME = 'table-sort:v2|';
 
     /**
-     * HMAC a raw sort expression and the class of its component against the app key, under SCHEME.
-     * The NUL cannot be in a class name, so no expression can shift the boundary between the two.
+     * HMAC a raw sort expression and its component (see componentOf()) under SCHEME. The key is
+     * derived from the app key for this scheme alone: a signature made the old way (the expression
+     * under the app key itself, which a view that signs a browser-chosen value can be made to
+     * produce) can never verify, whatever it signed. The component holds no NUL (a class name or
+     * `livewire:<name>`), so no expression can shift the boundary between the two.
      */
     protected static function mac(string $expression, string $component) : string
     {
-        return hash_hmac('sha256', static::SCHEME.$component."\0".$expression, (string) config('app.key'));
+        $key = hash_hmac('sha256', static::SCHEME, (string) config('app.key'), true);
+
+        return hash_hmac('sha256', static::SCHEME.$component."\0".$expression, $key);
     }
 }
