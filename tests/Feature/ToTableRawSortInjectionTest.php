@@ -65,7 +65,7 @@ it('still sorts a Blade-declared raw: expression once signed', function () {
     // What components/table/column.blade.php now emits for <atom:table.column
     // sort="raw:amount * -1">, and what the Alpine click handler round-trips
     // through $wire.set — a legitimate raw sort must still work end to end.
-    $signed = TableSort::sign('amount * -1');
+    $signed = TableSort::sign('amount * -1', TableFixture::class);
 
     $test = Livewire::test(TableFixture::class)
         ->set('_table.sort.column', $signed)
@@ -79,7 +79,7 @@ it('still sorts a Blade-declared raw: expression once signed', function () {
 });
 
 it('rejects a signed raw: sort whose signature was tampered with', function () {
-    $signed = TableSort::sign('amount');
+    $signed = TableSort::sign('amount', TableFixture::class);
 
     // Flip one hex character of the hmac — same shape, wrong signature.
     $tampered = preg_replace('/^raw:./', 'raw:'.($signed[4] === '0' ? '1' : '0'), $signed);
