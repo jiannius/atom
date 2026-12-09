@@ -214,7 +214,7 @@ class AtomServiceProvider extends ServiceProvider
                 && str_starts_with($path, '_table')
                 // inline, not is_using_trait(): that helper is guarded by function_exists(), so a host's own definition would decide this gate
                 && in_array(\Jiannius\Atom\Traits\WithTable::class, class_uses_recursive($component), true)
-                && \Jiannius\Atom\Services\TableSort::isUnsafeUpdate($path, $value, (bool) ($component->_tableTrashed ?? false))
+                && \Jiannius\Atom\Services\TableSort::isUnsafeUpdate($path, $value, (bool) ($component->_tableTrashed ?? false), \Jiannius\Atom\Services\TableSort::componentOf($component))
             ) {
                 abort(403, 'Invalid table state.');
             }

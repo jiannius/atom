@@ -17,8 +17,13 @@ if ($sort || $checkbox) {
 // splice arbitrary SQL into toTable()'s orderByRaw() — issue #54. Sign it
 // here so the value the Alpine handler round-trips through $wire.set() is
 // the one the raw: sort gate (AtomServiceProvider's update listener) and toTable() will accept.
+// The signature is tied to the component being rendered (issue #317), so the
+// token this component prints is refused by every other one.
 $sortValue = $sort && str($sort)->startsWith('raw:')
-    ? \Jiannius\Atom\Services\TableSort::sign(str($sort)->after('raw:')->toString())
+    ? \Jiannius\Atom\Services\TableSort::sign(
+        str($sort)->after('raw:')->toString(),
+        \Jiannius\Atom\Services\TableSort::componentOf(app('livewire')->current() ?: null),
+    )
     : $sort;
 
 // A named column joins the column picker: it is listed there, and the cells that carry a matching `column` follow it. Without

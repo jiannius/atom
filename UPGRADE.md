@@ -454,7 +454,9 @@ Then on v4: `<atom:editor*>` becomes `<atom:tiptap*>`, with the same props. A co
 
 **`<atom:embed>` frames YouTube only.** A URL whose host is not `youtube.com`, `www.youtube.com`, `m.youtube.com`, `youtu.be` or `www.youtube-nocookie.com` renders no iframe; a YouTube one is rebuilt as `https://www.youtube-nocookie.com/embed/<id>` with `sandbox` and a `referrerpolicy`.
 
-**atom:upgrade:** Automated: none. Reported: none. These are behaviour changes with no code to rewrite; check the three above by hand.
+**A signed `raw:` table sort belongs to its component** (also in 3.39.2; #317). The signature on `<atom:table.column sort="raw:...">` covers the component's class and the expression, so a token printed by one component is refused by every other (a 403 from the browser, ignored in the page state: the default order shows). A page open across the upgrade holds old tokens: a `raw:` column header click gets a 403 until it is reloaded. Declared sorts keep working with no change. **Never render `:sort` from a public, unlocked property** (or any value the browser can set): atom signs whatever the view prints. A token is tied to the component class and the expression, not to a user, a mounted instance or a rendered column: it stays valid for every user of that component, and after its column leaves the view, until atom changes the scheme. So every `raw:` column a component can render is open to every user of it; an expression only some users may sort on belongs in a component of its own. If you call `TableSort::sign()`, `isUnsafeFromClient()`, `isUnsafeUpdate()` or `expression()` yourself, each now takes the component as its last argument (`TableSort::componentOf($component)`), and `isUnsafeUpdate()`'s `$trashedAllowed` has no default any more.
+
+**atom:upgrade:** Automated: none. Reported: none. These are behaviour changes with no code to rewrite; check them by hand.
 
 ## Breaks a test (every restyle section)
 

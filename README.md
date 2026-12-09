@@ -384,7 +384,7 @@ into a property through no update event, so a `WithTable` component that puts `_
 column only when it is a plain column name (`name`, `items.name`, `data->key`), is not in the model's `$hidden`, and is in `$visible` when
 that is set (the model's own table prefix does not count against it); otherwise the default order shows and one `Log::debug` line per
 process names the column. Many models hide `created_at` and `updated_at`: to keep them sortable, declare the column as
-`<atom:table.column sort="raw:created_at">` (signed, so the gate does not touch it) or take it out of `$hidden`. Your own modules installed as Composer path packages
+`<atom:table.column sort="raw:created_at">` (signed, so the gate does not touch it) or take it out of `$hidden`. **A signed `raw:` sort belongs to the component that printed it**: a token from another component is refused, and **never render `:sort` from a public, unlocked property**, because atom signs whatever the view prints (see UPGRADE.md). Your own modules installed as Composer path packages
 are skipped by the `breadcrumbs()` guard, like any package: give them the trait yourself.
 
 **Yours to define:** `breadcrumbs` (optional), `tableQuery` (required for `tableSelection()`),
@@ -1449,7 +1449,7 @@ Livewire's JS writes a list as `status[0]=a&status[1]=b`; a hand-written `status
 read correctly by PHP but rewritten by the browser on load. Generate links with the indexed form.
 
 Sort is not persisted. If it ever is, the URL value must be re-checked on mount with
-`TableSort::isUnsafeFromClient()`: the `raw:` sort gate only guards a browser update, and
+`TableSort::isUnsafeFromClient($column, TableSort::componentOf($this))`: the `raw:` sort gate only guards a browser update, and
 a URL value is not one. The seam is documented on `mountWithUrlFilters()`.
 
 `tests/Feature/UrlFiltersTest.php` and `tests/e2e/url-filters.spec.js` (fixture
