@@ -7,6 +7,12 @@ namespace Jiannius\Atom\Services;
  * into "_table.sort.column" (see components/table/column.blade.php), so
  * toTable() can tell a host's own raw SQL expression apart from one a client
  * tampered with over the wire (issue #54).
+ *
+ * A token is tied to the class of the Livewire component it was rendered for
+ * and to the expression itself, which is the column's identity (issue #317): a
+ * token another component printed, or one a view signed for a value the browser
+ * chose, is accepted by that component only. The component is "" outside one
+ * (nothing verifies against that: a component's class is never empty).
  */
 class TableSort
 {
@@ -21,14 +27,36 @@ class TableSort
 
     /**
      * Sign a raw sort expression for the client-facing "_table.sort.column"
-     * value. Keeps the "raw:" prefix toTable() dispatches on, followed by a
-     * fixed 64-char sha256 hmac and a colon, then the expression itself — the
-     * fixed length lets the token be parsed back out even if the expression
-     * carries colons of its own.
+     * value, for the Livewire component of class $component. Keeps the "raw:"
+     * prefix toTable() dispatches on, followed by a fixed 64-char sha256 hmac
+     * and a colon, then the expression itself — the fixed length lets the token
+     * be parsed back out even if the expression carries colons of its own.
      */
-    public static function sign(string $expression) : string
+    public static function sign(string $expression, string $component) : string
     {
-        return 'raw:'.static::mac($expression).':'.$expression;
+        return 'raw:'.static::mac($expression, $component).':'.$expression;
+    }
+
+    /**
+     * What a token is tied to: the class of the Livewire component rendering or updating
+     * now, "" when there is none. A Livewire 4 single-file component is an anonymous class
+     * whose PHP name carries a counter of the anonymous classes compiled before it in that
+     * request, so it differs between the render and the update: those are tied to the name
+     * Livewire rebuilds the component from instead.
+     */
+    public static function componentOf(?object $component) : string
+    {
+        if (!$component) {
+            return '';
+        }
+
+        if ((new \ReflectionClass($component))->isAnonymous()) {
+            $name = method_exists($component, 'getName') ? (string) $component->getName() : '';
+
+            return $name !== '' ? 'livewire:'.$name : '';
+        }
+
+        return get_class($component);
     }
 
     /**
@@ -36,11 +64,11 @@ class TableSort
      * the client: any "raw:" value with no signature, or one whose signature
      * does not match. A plain column name is never refused here — orderBy()
      * already quotes it safely, which is why only the "raw:" branch needs
-     * this gate.
+     * this gate. A signature made for another component's class does not verify.
      */
-    public static function isUnsafeFromClient(string $column) : bool
+    public static function isUnsafeFromClient(string $column, string $component) : bool
     {
-        return str_starts_with($column, 'raw:') && !static::isSignedAndValid($column);
+        return str_starts_with($column, 'raw:') && !static::isSignedAndValid($column, $component);
     }
 
     /**
@@ -51,7 +79,7 @@ class TableSort
      * "_table.sort" and "_table" wholesale are all checked, and so is a path deeper than
      * the leaf ("_table.sort.column.0"), which can only turn that leaf into an array.
      */
-    public static function isUnsafeUpdate(string $name, mixed $value, bool $trashedAllowed = false) : bool
+    public static function isUnsafeUpdate(string $name, mixed $value, bool $trashedAllowed, string $component) : bool
     {
         if (str_starts_with($name, '_table.sort.column.') || str_starts_with($name, '_table.sort.direction.')) {
             return true;
@@ -68,7 +96,7 @@ class TableSort
             default => null,
         };
 
-        if ($column !== null && (!is_string($column) || static::isUnsafeFromClient($column))) {
+        if ($column !== null && (!is_string($column) || static::isUnsafeFromClient($column, $component))) {
             return true;
         }
 
@@ -215,9 +243,12 @@ class TableSort
      * to hand to orderByRaw(). Returns null when a signed value's signature
      * does not match. An unsigned "raw:<expr>" value is trusted as-is here —
      * it can only have been set from PHP, since isUnsafeFromClient() above
-     * refuses it from the browser.
+     * refuses it from the browser. A token signed for another component, or the
+     * way atom signed before #317 (the expression alone), is null as well: a
+     * page left open across an upgrade keeps its old token in its state, and
+     * the table then shows the default order.
      */
-    public static function expression(string $column) : ?string
+    public static function expression(string $column, string $component) : ?string
     {
         $parsed = static::parse($column);
 
@@ -225,17 +256,17 @@ class TableSort
             return substr($column, 4);
         }
 
-        return hash_equals(static::mac($parsed[1]), $parsed[0]) ? $parsed[1] : null;
+        return $component !== '' && hash_equals(static::mac($parsed[1], $component), $parsed[0]) ? $parsed[1] : null;
     }
 
     /**
-     * Whether a "raw:" column value carries a signature and it verifies.
+     * Whether a "raw:" column value carries a signature made for this component and it verifies.
      */
-    protected static function isSignedAndValid(string $column) : bool
+    protected static function isSignedAndValid(string $column, string $component) : bool
     {
         $parsed = static::parse($column);
 
-        return $parsed !== null && hash_equals(static::mac($parsed[1]), $parsed[0]);
+        return $component !== '' && $parsed !== null && hash_equals(static::mac($parsed[1], $component), $parsed[0]);
     }
 
     /**
@@ -250,10 +281,23 @@ class TableSort
     }
 
     /**
-     * HMAC a raw sort expression against the app key.
+     * The scheme a token is signed under. A tampered-token fix that has to kill every token already
+     * handed out changes this (a token cannot be revoked any other way); v1 was the expression alone.
      */
-    protected static function mac(string $expression) : string
+    protected const SCHEME = 'table-sort:v2|';
+
+    /**
+     * HMAC a raw sort expression and its component (see componentOf()) under SCHEME. The key is
+     * derived from the app key by HKDF (not by an HMAC of the app key: the old scheme signed any
+     * string under the app key itself, which a view that signs a browser-chosen value could be made
+     * to produce, so an HMAC-derived key was one old signature away from being handed out). No
+     * signature made the old way can verify, whatever it signed, and none reveals the key. The component holds no NUL (a class name or
+     * `livewire:<name>`), so no expression can shift the boundary between the two.
+     */
+    protected static function mac(string $expression, string $component) : string
     {
-        return hash_hmac('sha256', $expression, (string) config('app.key'));
+        $key = hash_hkdf('sha256', (string) config('app.key'), 32, static::SCHEME);
+
+        return hash_hmac('sha256', static::SCHEME.$component."\0".$expression, $key);
     }
 }

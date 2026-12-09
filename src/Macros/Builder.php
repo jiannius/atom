@@ -119,25 +119,30 @@ class Builder
                 $sortColumn = null;
             }
 
+            // A signed value came from the client — expression() strips the
+            // signature; an unsigned one can only have come from PHP
+            // (the raw: sort gate (AtomServiceProvider's update listener) refuses the
+            // client any other way), so it stays trusted as-is. A signature made for
+            // another component, or before #317, verifies as no expression: no sort.
+            $expression = $sortColumn && str_starts_with($sortColumn, 'raw:')
+                ? TableSort::expression($sortColumn, TableSort::componentOf($component))
+                : null;
+
+            if ($sortColumn && str_starts_with($sortColumn, 'raw:') && $expression === null) {
+                $sortColumn = null;
+            }
+
             if ($sortColumn) {
                 // a user-chosen sort overrides any default ordering on the query —
                 // appended after existing orderBys it would never win
                 $this->reorder();
 
-                if (str($sortColumn)->startsWith('raw:')) {
-                    // A signed value came from the client — verify() strips the
-                    // signature; an unsigned one can only have come from PHP
-                    // (the raw: sort gate (AtomServiceProvider's update listener) refuses the
-                    // client any other way), so it stays trusted as-is.
-                    $expression = TableSort::expression($sortColumn);
-
+                if ($expression !== null) {
                     // The direction used to be spliced into the raw SQL
                     // unvalidated too — clamp it here regardless of source.
                     $direction = in_array($sortDirection, ['asc', 'desc'], true) ? $sortDirection : 'asc';
 
-                    if ($expression !== null) {
-                        $this->orderByRaw($expression.' '.$direction);
-                    }
+                    $this->orderByRaw($expression.' '.$direction);
                 }
                 else {
                     $this->orderBy($sortColumn, $sortDirection);
