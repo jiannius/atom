@@ -48,6 +48,32 @@ it('renders the same bytes with :sticky-checked-bar="false" as with no prop', fu
     expect(stickyBarRender("{$attributes} :sticky-checked-bar=\"false\"", $tone))->toBe(stickyBarRender($attributes, $tone));
 })->with('checked bar shapes');
 
+it('changes nothing in the whole render but the bar\'s classes and the scroll margin in the table', function (string $attributes, string $tone, array $own, array $added) use ($sticky) {
+    $off = stickyBarRender($attributes, $tone);
+    $on = stickyBarRender("{$attributes} sticky-checked-bar", $tone);
+
+    expect($off)->not->toContain('scroll-mt')->not->toContain('z-5')
+        ->toContain('<table class="min-w-full text-fg divide-y divide-border">');
+
+    // taking exactly what the prop adds out of its render gives the render without it, byte for byte
+    $stripped = str_replace([' '.implode(' ', [...$sticky, ...$added]), ' [&amp;_*]:scroll-mt-16'], '', $on);
+
+    expect($stripped)->toBe($off);
+})->with('checked bar shapes');
+
+// focus going back up the table must not end under the stuck bar
+it('gives what is inside the table a top scroll margin with sticky-checked-bar', function () {
+    $table = domQuery(stickyBarRender('sticky-checked-bar'), '//table')[0];
+
+    expect(domClasses($table))->toContain('[&_*]:scroll-mt-16');
+});
+
+it('adds no scroll margin where there is no checked bar to hide under', function () {
+    $html = renderBlade('<atom:table :empty="false" sticky-checked-bar><x-slot:rows><atom:table.row><atom:table.cell>Jane</atom:table.cell></atom:table.row></x-slot:rows></atom:table>');
+
+    expect($html)->not->toContain('scroll-mt')->not->toContain('data-atom-table-checked');
+});
+
 it('does not leak the prop onto the table', function () {
     foreach (['sticky-checked-bar', ':sticky-checked-bar="false"'] as $prop) {
         $html = stickyBarRender($prop);

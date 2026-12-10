@@ -263,7 +263,9 @@ data-atom-table
                 @elseif ($empty)
                     <atom:empty />
                 @else
-                    <table class="min-w-full text-fg divide-y divide-border">
+                    {{-- With a pinned checked bar, focus going back up the table must not end under it (WCAG 2.4.11): the margin counts in the browser's
+                         scroll into view. Only the table's own content; the class is echoed so a table without the prop prints the bytes it did. --}}
+                    <table class="min-w-full text-fg divide-y divide-border{{ $stickyBar && $showChecked ? ' [&_*]:scroll-mt-16' : '' }}">
                         @if (isset($columns) && $columns->isNotEmpty())
                             <thead data-atom-table-columns>
                                 <tr {{ $columns->attributes }}>

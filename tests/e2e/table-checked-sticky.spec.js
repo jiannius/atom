@@ -126,6 +126,42 @@ for (const tw of ['floor', 'latest']) {
       })
     }
 
+    // WCAG 2.4.11: going back up with Shift+Tab, the browser must not leave the focused control under the stuck bar
+    for (const [shape, options] of [['framed', {}], ['frameless', { frameless: true }], ['in the sidebar shell', { extra: '&shell=sidebar' }], ['in the header shell', { extra: '&shell=header' }]]) {
+      test(`${shape}: Shift+Tab up the table never leaves the focused checkbox under the bar`, async ({ page }) => {
+        await show(page, { tw, ...options })
+
+        await page.locator('[data-atom-table-rows] [role="checkbox"]').nth(49).evaluate((el) => {
+          el.scrollIntoView({ block: 'center' })
+          el.focus()
+        })
+
+        // rows 49 to 1 and then the header's select-all box, until the focus is on a control of the bar itself
+        const hidden = []
+        let steps = 0
+
+        for (; steps < 60; steps++) {
+          await page.keyboard.press('Shift+Tab')
+
+          const state = await page.evaluate(() => {
+            const el = document.activeElement
+            if (document.querySelector('[data-atom-table-checked]').contains(el)) return { inBar: true }
+
+            const r = el.getBoundingClientRect()
+            const seen = [r.top + 1, r.top + r.height / 2, r.bottom - 1].every((y) => el.contains(document.elementFromPoint(r.left + r.width / 2, y)))
+
+            return { name: `${el.closest('tr')?.textContent.trim() || 'header'}`, seen }
+          })
+
+          if (state.inBar) break
+          if (!state.seen) hidden.push(state.name)
+        }
+
+        expect(hidden).toEqual([])
+        expect(steps).toBe(50)
+      })
+    }
+
     test('a panel that hides its overflow is the scroll container it sticks to, so it scrolls away', async ({ page }) => {
       await show(page, { tw, frameless: true, extra: '&host=hidden' })
       expect(await bar(page).evaluate((el) => getComputedStyle(el).position)).toBe('sticky')
