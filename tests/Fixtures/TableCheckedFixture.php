@@ -9,7 +9,8 @@ use Livewire\WithPagination;
 
 /**
  * Drives the E2E for the checked bar's `tone="accent"`: a table with one row ticked, so the bar is showing. The query string picks
- * the shape (`frameless`, `tone`, `sticky`, `buttons`: how many bulk actions the slot holds, `gap`: a host's `gap-6` on the slot, `menu`: a `checked-menu` slot), so one page covers the framed and the frameless bar, tinted and not, with every text
+ * the shape (`frameless`, `tone`, `sticky`, `pin`: `sticky-checked-bar`, `rows`: a longer table, `host=hidden`: a frameless panel that
+ * hides its overflow even when pinned, `buttons`: how many bulk actions the slot holds, `gap`: a host's `gap-6` on the slot, `menu`: a `checked-menu` slot), so one page covers the framed and the frameless bar, tinted and not, with every text
  * role the bar can print (the count, "select all", "show selected", "clear selection") on screen.
  */
 class TableCheckedFixture extends Component
@@ -24,6 +25,15 @@ class TableCheckedFixture extends Component
     public bool $sticky = false;
 
     public int $buttons = 1;
+
+    /** `?pin=1` sets `sticky-checked-bar` */
+    public bool $pin = false;
+
+    /** `?rows=60` makes the table longer than the screen */
+    public int $rows = 3;
+
+    /** `?host=hidden` draws the frameless panel with `overflow-hidden` even when pinned */
+    public bool $hidingHost = false;
 
     /** `?delete=1` adds a `type="delete"` bulk action, for the count in its confirm */
     public bool $withDelete = false;
@@ -61,6 +71,9 @@ class TableCheckedFixture extends Component
         $this->frameless = request()->boolean('frameless');
         $this->tone = request()->query('tone') ?: null;
         $this->sticky = request()->boolean('sticky');
+        $this->pin = request()->boolean('pin');
+        $this->rows = max(3, min(200, request()->integer('rows', 3)));
+        $this->hidingHost = request()->query('host') === 'hidden';
         $this->gap = request()->query('gap') === '6' ? request()->query('gap') : null;
         $this->withDelete = request()->boolean('delete');
         $this->menu = request()->boolean('menu');
@@ -88,11 +101,23 @@ class TableCheckedFixture extends Component
     }
 
     /**
+     * The rows on the page: the three named ones, then numbered ones up to `rows`.
+     *
+     * @return array<int, array{id: int, name: string}>
+     */
+    public function getListProperty(): array
+    {
+        $extra = array_map(fn (int $id) => ['id' => $id, 'name' => 'Row '.$id], $this->rows > 3 ? range(4, $this->rows) : []);
+
+        return [...self::ROWS, ...$extra];
+    }
+
+    /**
      * A paginator that says there are more rows than the page holds, so "select all" is offered.
      */
     public function getPagerProperty(): LengthAwarePaginator
     {
-        return new LengthAwarePaginator(self::ROWS, 12, 3, 1);
+        return new LengthAwarePaginator($this->list, max(12, $this->rows), $this->rows, 1);
     }
 
     /**

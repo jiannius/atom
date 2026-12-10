@@ -7,8 +7,9 @@ $slotGap = ['6' => 'gap-6'][$gap] ?? null;
     <span hidden data-renders>{{ $renders }}</span>
     <span data-deleted>{{ $deleted }}</span>
 
-    <div @class(['overflow-hidden rounded-panel border bg-surface' => $frameless]) data-testid="panel">
-        <atom:table :frameless="$frameless" :sticky-selection="$sticky" select-all :paginate="$this->pager">
+    {{-- a pinned bar needs a panel that clips: one that hides its overflow is a scroll container --}}
+    <div @class(['rounded-panel border bg-surface' => $frameless, 'overflow-hidden' => $frameless && (! $pin || $hidingHost), 'overflow-clip' => $frameless && $pin && ! $hidingHost]) data-testid="panel">
+        <atom:table :frameless="$frameless" :sticky-selection="$sticky" :sticky-checked-bar="$pin" select-all :paginate="$this->pager">
             <x-slot:checked :tone="$tone" :class="$slotGap">
                 @foreach (range(1, $buttons) as $n)
                     <atom:button size="sm" data-testid="bulk-action">Send reminders</atom:button>
@@ -41,7 +42,7 @@ $slotGap = ['6' => 'gap-6'][$gap] ?? null;
             </x-slot:columns>
 
             <x-slot:rows>
-                @foreach (\Jiannius\Atom\Tests\Fixtures\TableCheckedFixture::ROWS as $row)
+                @foreach ($this->list as $row)
                     <atom:table.row wire:key="row-{{ $row['id'] }}">
                         <atom:table.cell :checkbox="$row['id']" />
                         <atom:table.cell>{{ $row['name'] }}</atom:table.cell>

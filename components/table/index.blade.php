@@ -9,6 +9,7 @@
     'rowsToggleWhenSelected' => false,
     'frameless' => false,
     'stickyPager' => true,
+    'stickyCheckedBar' => false,
     'persistKey' => null,
     'columnsState' => null,
 ])
@@ -84,11 +85,24 @@ $rowsToggleAttributes = $rowsToggle ? ['x-atom-rows-toggle' => json_encode(\Jian
 $checkedUsed = isset($checked) && ($hasChecked || $checked !== $checkedBefore);
 $checkedAccent = $checkedUsed && $checked->attributes->get('tone') === 'accent';
 $checkedBag = $checkedUsed ? $checked->attributes : new \Illuminate\View\ComponentAttributeBag;
+// `sticky-checked-bar`: the bar stays under the shell's bar while the page scrolls. It needs a surface of its own (the accent tint is one: an
+// opaque color-mix, so it is not stacked on another fill), and the framed untinted bar becomes a panel strip like the tinted one. z-5 is above the
+// column headers (z-1) and under the shell's bar (z-10 in the sidebar shell, z-20 in the header one).
+$stickyBar = (bool) $stickyCheckedBar;
+// With a pinned checked bar, focus going back up the table must not end under it (WCAG 2.4.11): the margin counts in the browser's
+// scroll into view. 10rem at every width, since a narrow column wraps the bar several lines tall on any screen. Only the table's own content.
+$tableClasses = Arr::toCssClasses([
+    'min-w-full text-fg divide-y divide-border',
+    '[&_*]:scroll-mt-40' => $stickyBar && $showChecked,
+]);
 $checkedClasses = Arr::toCssClasses([
     'min-h-10 flex flex-wrap items-center gap-3',
     $stripClasses,
     'bg-accent-soft' => $checkedAccent && $frameless,
     'bg-accent-soft rounded-panel px-3.5 py-2' => $checkedAccent && ! $frameless,
+    'sticky top-[var(--atom-shell-bar-h,0px)] z-5' => $stickyBar,
+    'bg-surface' => $stickyBar && ! $checkedAccent,
+    'rounded-panel border px-3.5 py-2' => $stickyBar && ! $checkedAccent && ! $frameless,
 ]);
 $checkedMuted = $checkedAccent ? 'text-accent-ink' : 'text-fg-muted';
 // the hint is built here, not in an `@if`, so a table without the prop prints exactly the bytes it did (an `@if` adds Livewire's block markers)
@@ -255,7 +269,7 @@ data-atom-table
                 @elseif ($empty)
                     <atom:empty />
                 @else
-                    <table class="min-w-full text-fg divide-y divide-border">
+                    <table class="{{ $tableClasses }}">
                         @if (isset($columns) && $columns->isNotEmpty())
                             <thead data-atom-table-columns>
                                 <tr {{ $columns->attributes }}>
