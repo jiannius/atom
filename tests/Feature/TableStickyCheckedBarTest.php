@@ -74,6 +74,39 @@ it('adds no scroll margin where there is no checked bar to hide under', function
     expect($html)->not->toContain('scroll-mt')->not->toContain('data-atom-table-checked');
 });
 
+// The cases above compare this tree with itself, so they cannot see a byte the change adds to every table. These files under
+// tests/Fixtures/golden were recorded with the table component from before the prop existed. To record a new case, run with
+// GOLDEN_RECORD=1 on a tree known to print what the last release printed; never re-record an existing one to make this pass.
+it('prints a table without the prop as it did before the prop existed, byte for byte', function (string $name, string $attributes, string $tone) {
+    $html = renderBlade(<<<BLADE
+        <atom:table :empty="false" {$attributes}>
+            <x-slot:checked {$tone}><atom:button size="sm">Send</atom:button></x-slot:checked>
+
+            <x-slot:columns>
+                <atom:table.column checkbox />
+                <atom:table.column>Name</atom:table.column>
+            </x-slot:columns>
+
+            <x-slot:rows>
+                <atom:table.row><atom:table.cell :checkbox="1" /><atom:table.cell>Jane</atom:table.cell></atom:table.row>
+            </x-slot:rows>
+        </atom:table>
+    BLADE);
+    $file = __DIR__.'/../Fixtures/golden/'.$name.'.html';
+
+    if (getenv('GOLDEN_RECORD') && ! is_file($file)) {
+        file_put_contents($file, rtrim($html));
+    }
+
+    expect(is_file($file))->toBeTrue('no golden file for '.$name)
+        ->and(rtrim($html))->toBe(rtrim(file_get_contents($file)));
+})->with([
+    ['checked-bar-framed', '', ''],
+    ['checked-bar-frameless', 'frameless', ''],
+    ['checked-bar-framed-accent', '', 'tone="accent"'],
+    ['checked-bar-frameless-accent', 'frameless', 'tone="accent"'],
+]);
+
 it('does not leak the prop onto the table', function () {
     foreach (['sticky-checked-bar', ':sticky-checked-bar="false"'] as $prop) {
         $html = stickyBarRender($prop);

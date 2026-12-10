@@ -89,6 +89,12 @@ $checkedBag = $checkedUsed ? $checked->attributes : new \Illuminate\View\Compone
 // opaque color-mix, so it is not stacked on another fill), and the framed untinted bar becomes a panel strip like the tinted one. z-5 is above the
 // column headers (z-1) and under the shell's bar (z-10 in the sidebar shell, z-20 in the header one).
 $stickyBar = (bool) $stickyCheckedBar;
+// With a pinned checked bar, focus going back up the table must not end under it (WCAG 2.4.11): the margin counts in the browser's
+// scroll into view. 10rem at every width, since a narrow column wraps the bar several lines tall on any screen. Only the table's own content.
+$tableClasses = Arr::toCssClasses([
+    'min-w-full text-fg divide-y divide-border',
+    '[&_*]:scroll-mt-40' => $stickyBar && $showChecked,
+]);
 $checkedClasses = Arr::toCssClasses([
     'min-h-10 flex flex-wrap items-center gap-3',
     $stripClasses,
@@ -263,9 +269,7 @@ data-atom-table
                 @elseif ($empty)
                     <atom:empty />
                 @else
-                    {{-- With a pinned checked bar, focus going back up the table must not end under it (WCAG 2.4.11): the margin counts in the browser's
-                         scroll into view. 10rem at every width, since a narrow column wraps the bar several lines tall on any screen. Only the table's own content; the class is echoed so a table without the prop prints the bytes it did. --}}
-                    <table class="min-w-full text-fg divide-y divide-border{{ $stickyBar && $showChecked ? ' [&_*]:scroll-mt-40' : '' }}">
+                    <table class="{{ $tableClasses }}">
                         @if (isset($columns) && $columns->isNotEmpty())
                             <thead data-atom-table-columns>
                                 <tr {{ $columns->attributes }}>
