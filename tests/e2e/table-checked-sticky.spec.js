@@ -10,8 +10,8 @@ const box = (locator) => locator.evaluate((el) => { const r = el.getBoundingClie
 const scrollTo = (page, y) => page.evaluate((y) => window.scrollTo(0, y), y)
 const documentTop = (locator) => locator.evaluate((el) => el.getBoundingClientRect().top + window.scrollY)
 
-const show = async (page, { tw, frameless = false, tone = null, pin = true, extra = '' }) => {
-  await page.setViewportSize({ width: 1280, height: 700 })
+const show = async (page, { tw, frameless = false, tone = null, pin = true, extra = '', width = 1280 }) => {
+  await page.setViewportSize({ width, height: 700 })
   await open(page, { path: 'table-checked', tw, extra: `&rows=60${pin ? '&pin=1' : ''}${frameless ? '&frameless=1' : ''}${tone ? `&tone=${tone}` : ''}${extra}` })
   await expect(bar(page)).toBeVisible()
 }
@@ -127,9 +127,16 @@ for (const tw of ['floor', 'latest']) {
     }
 
     // WCAG 2.4.11: going back up with Shift+Tab, the browser must not leave the focused control under the stuck bar
-    for (const [shape, options] of [['framed', {}], ['frameless', { frameless: true }], ['in the sidebar shell', { extra: '&shell=sidebar' }], ['in the header shell', { extra: '&shell=header' }]]) {
+    // on a phone the bar wraps, so it is several times taller: three bulk actions and the sticky selection's own controls
+    const phone = { width: 390, extra: '&buttons=3&sticky=1' }
+
+    for (const [shape, options] of [
+      ['framed', {}], ['frameless', { frameless: true }], ['in the sidebar shell', { extra: '&shell=sidebar' }], ['in the header shell', { extra: '&shell=header' }],
+      ['framed at 390px with a wrapped bar', phone], ['frameless at 390px with a wrapped bar', { ...phone, frameless: true }],
+    ]) {
       test(`${shape}: Shift+Tab up the table never leaves the focused checkbox under the bar`, async ({ page }) => {
         await show(page, { tw, ...options })
+        if (options.width) expect((await box(bar(page))).height).toBeGreaterThan(120)
 
         await page.locator('[data-atom-table-rows] [role="checkbox"]').nth(49).evaluate((el) => {
           el.scrollIntoView({ block: 'center' })

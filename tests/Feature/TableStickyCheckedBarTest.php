@@ -56,7 +56,7 @@ it('changes nothing in the whole render but the bar\'s classes and the scroll ma
         ->toContain('<table class="min-w-full text-fg divide-y divide-border">');
 
     // taking exactly what the prop adds out of its render gives the render without it, byte for byte
-    $stripped = str_replace([' '.implode(' ', [...$sticky, ...$added]), ' [&amp;_*]:scroll-mt-16'], '', $on);
+    $stripped = str_replace([' '.implode(' ', [...$sticky, ...$added]), ' [&amp;_*]:scroll-mt-40'], '', $on);
 
     expect($stripped)->toBe($off);
 })->with('checked bar shapes');
@@ -65,7 +65,7 @@ it('changes nothing in the whole render but the bar\'s classes and the scroll ma
 it('gives what is inside the table a top scroll margin with sticky-checked-bar', function () {
     $table = domQuery(stickyBarRender('sticky-checked-bar'), '//table')[0];
 
-    expect(domClasses($table))->toContain('[&_*]:scroll-mt-16');
+    expect(domClasses($table))->toContain('[&_*]:scroll-mt-40');
 });
 
 it('adds no scroll margin where there is no checked bar to hide under', function () {

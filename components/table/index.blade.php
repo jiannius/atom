@@ -264,8 +264,8 @@ data-atom-table
                     <atom:empty />
                 @else
                     {{-- With a pinned checked bar, focus going back up the table must not end under it (WCAG 2.4.11): the margin counts in the browser's
-                         scroll into view. Only the table's own content; the class is echoed so a table without the prop prints the bytes it did. --}}
-                    <table class="min-w-full text-fg divide-y divide-border{{ $stickyBar && $showChecked ? ' [&_*]:scroll-mt-16' : '' }}">
+                         scroll into view. 10rem at every width, since a narrow column wraps the bar several lines tall on any screen. Only the table's own content; the class is echoed so a table without the prop prints the bytes it did. --}}
+                    <table class="min-w-full text-fg divide-y divide-border{{ $stickyBar && $showChecked ? ' [&_*]:scroll-mt-40' : '' }}">
                         @if (isset($columns) && $columns->isNotEmpty())
                             <thead data-atom-table-columns>
                                 <tr {{ $columns->attributes }}>
