@@ -107,7 +107,7 @@ x-on:input="() => {
 }"
 x-on:click="openPicker($event)"
 class="group/select w-full relative"
-{{ $attributes->except(['id', 'class', 'disabled', 'required', 'readonly']) }}
+{{ $attributes->except(['id', 'class', 'disabled', 'required', 'readonly', 'aria-label', 'aria-labelledby', 'aria-describedby']) }}
 data-atom-select-native>
     @if ($icon)
         <div class="z-1 pointer-events-none absolute top-0 bottom-0 flex items-center justify-center text-zinc-400 pl-3 left-0">
@@ -149,7 +149,7 @@ data-atom-select-native>
         <select
         @if (!$multiple) x-bind:value="value" @endif
         @if (!$multiple && $attributes->get('required')) required @endif
-        {{ $attributes->merge($merges)->only(['id', 'disabled', 'readonly']) }}>
+        {{ $attributes->merge($merges)->only(['id', 'disabled', 'readonly', 'aria-label', 'aria-labelledby', 'aria-describedby']) }}>
             @if ($placeholder)
                 <atom:select.option value="" selected class="placeholder">
                     {{ t($placeholder) }}

@@ -71,6 +71,13 @@ describe('select', function () use ($options) {
 });
 
 describe('select aria', function () use ($options) {
+    it('puts aria naming attributes on the native select, not its wrapper', function () use ($options) {
+        $html = renderBlade("<atom:select aria-label=\"Role\" aria-describedby=\"role-hint\" :options=\"{$options}\" wire:model=\"pick\" />");
+
+        expect($html)->toMatch('/<select[^>]*aria-label="Role"[^>]*aria-describedby="role-hint"/s')
+            ->and(substr_count($html, 'aria-label="Role"'))->toBe(1);
+    });
+
     it('exposes the listbox variant as an ARIA combobox/listbox', function () use ($options) {
         $html = renderBlade("<atom:select variant=\"listbox\" :options=\"{$options}\" wire:model=\"pick\" />");
 
