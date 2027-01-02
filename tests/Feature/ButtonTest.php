@@ -364,3 +364,30 @@ describe('button.group', function () {
             ->not->toContain('group-[]/buttons');
     });
 });
+
+// #331: `wire:target` is a copy of the `wire:click` value, which `{{ }}` or a bound attribute has escaped already; escaping it again printed
+// `&amp;#039;`, and the page logged a syntax error as it loaded
+describe('the wire:target copied from wire:click', function () {
+    it('reads the same as the wire:click it came from', function (string $blade, string $expression) {
+        view()->share('errors', new \Illuminate\Support\ViewErrorBag);
+
+        $button = domQuery(renderBlade($blade, ['js' => $expression, 'id' => "a'b"]), '//button[@data-atom-button]')[0];
+
+        expect($button->getAttribute('wire:click'))->toBe($expression)
+            ->and($button->getAttribute('wire:target'))->toBe($expression);
+    })->with([
+        'echoed' => ['<atom:button wire:click="{{ $js }}">Pay</atom:button>', "\$dispatch('pay', { id: '1' })"],
+        'bound' => ['<atom:button :wire:click="$js">Pay</atom:button>', "\$dispatch('pay', { id: '1' })"],
+        'echoed, with every character HTML minds' => ['<atom:button wire:click="{{ $js }}">Pay</atom:button>', 'go("<b>\'&amp; & >")'],
+        'typed in the template' => ['<atom:button wire:click="pay(\'a\', 1 < 2 && 3 > 2)">Pay</atom:button>', "pay('a', 1 < 2 && 3 > 2)"],
+        'typed, with an echo inside' => ['<atom:button wire:click="pay({{ js($id) }})">Pay</atom:button>', "pay('a\\u0027b')"],
+        'an action' => ['<atom:page.header title="T"><x-slot:actions><atom:action wire:click="{{ $js }}">Pay</atom:action></x-slot:actions></atom:page.header>', "pay('1')"],
+    ]);
+
+    // a value that reaches the button unescaped (single quotes in the template) must not come out of wire:target that way
+    it('is escaped when the value was not', function () {
+        $html = renderBlade('<atom:button wire:click=\'say("<b>")\'>Pay</atom:button>');
+
+        expect($html)->toContain('wire:target="say(&quot;&lt;b&gt;&quot;)"');
+    });
+});
