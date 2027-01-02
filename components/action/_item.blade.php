@@ -40,6 +40,10 @@ if ($wrapped && $plain !== '' && $confirm !== false && $confirm !== null) {
    button, which then neither wraps it nor reads its text for the dialog */
 $content = $wrapped ? '<span class="max-sm:sr-only">'.$html.'</span>' : $html;
 
+/* The element's `wire:key` follows its label, and a morph needs it. Livewire also keeps the last `wire:key` it drew as the "current key", which every nested
+   component drawn later takes into its own: a changed label would mount those again. The current key is put back after the element, below. (#330) */
+$livewireKeys = \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::$currentLoop;
+
 $link = in_array($surface, ['card', 'panel'], true) && $place === 'visible' && filled($href) && $confirm === null;
 
 $look = match (true) {
@@ -60,3 +64,4 @@ $look = match (true) {
 @else
 <atom:button :attributes="$bag" :variant="$look['variant'] ?? null" :size="$look['size'] ?? null" :type="$look['type'] ?? null" :inverted="$look['inverted'] ?? null" :icon="$icon" :href="$href" :newtab="$item['newtab']" :passphrase="$item['passphrase']" :confirm="$confirm">{!! $content !!}</atom:button>
 @endif
+@php \Livewire\Features\SupportCompiledWireKeys\SupportCompiledWireKeys::$currentLoop = $livewireKeys; @endphp
