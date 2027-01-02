@@ -93,6 +93,21 @@ function domClasses(DOMElement $element): array
 }
 
 /**
+ * A render with its `class` and `style` values as a browser reads them, for comparing with recorded bytes. Since Laravel 13.49
+ * `@class` and `@style` escape what they print, so `[&>*]:hidden` arrives as `[&amp;&gt;*]:hidden`: the same class, other bytes, and
+ * composer.json allows both. Entities are decoded once, so a value escaped twice still differs. `&quot;` stays as it is: decoded, a
+ * value that closes its attribute early would compare equal to one that does not.
+ */
+function asBrowserReads(string $html): string
+{
+    return preg_replace_callback(
+        '/(?<=\s)(class|style)="([^"]*)"/',
+        fn (array $match) => $match[1].'="'.strtr($match[2], ['&amp;' => '&', '&lt;' => '<', '&gt;' => '>', '&#039;' => "'"]).'"',
+        $html,
+    );
+}
+
+/**
  * The props of <atom:calendar> and their defaults, as `@props` declares them (camelCase names).
  *
  * @return array<string, mixed>
