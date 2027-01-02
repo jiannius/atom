@@ -12,7 +12,7 @@ it('renders a search input with the enter-to-search handler', function () {
 });
 
 // A bound search sits in the filter bar beside selects that chip, so it has to take
-// part: report its text as a chip (on init, on Enter and on blur) and empty itself
+// part: report its text as a chip (on init, on Enter and on leaving the box) and empty itself
 // when "Clear all" or its own chip asks. Without a binding there is no key to chip.
 describe('filter bar', function () {
     beforeEach(fn () => view()->share('errors', new \Illuminate\Support\ViewErrorBag));
@@ -23,13 +23,16 @@ describe('filter bar', function () {
         $wrapper = domQuery($html, '//*[@data-atom-table-search]')[0];
         $input = domQuery($html, '//*[@data-atom-table-search]//input')[0];
 
-        // the wrapper owns the chip: it reports on init and on blur, and clears on request
+        // the wrapper owns the chip: it reports on init and on leaving the box, and clears on request
         expect($wrapper->getAttribute('x-data'))
             ->toContain('atom.tableFilter.set(')
             ->toContain('filters.search')
             ->toContain('Search customers')
             ->and($wrapper->getAttribute('x-init'))->toContain('emit()')
-            ->and($wrapper->getAttribute('x-on:change'))->toBe('emit()')
+            ->and($wrapper->getAttribute('x-on:input.capture'))->toBe('typed = true')
+            // leaving the box applies the search as Enter does; `change` is not listened to, Enter fires it too
+            ->and($wrapper->getAttribute('x-on:focusout'))->toBe("if (leaving(\$event)) { \$dispatch('table-filter:changed'); \$wire.\$refresh() }")
+            ->and($wrapper->hasAttribute('x-on:change'))->toBeFalse()
             ->and($wrapper->getAttribute('x-on:table-filter:do-clear.window'))
             ->toContain('atom.tableFilter.cleared(')
             ->toContain('filters.search')
@@ -61,15 +64,21 @@ describe('filter bar', function () {
             ->and($unbound->getAttribute('x-data'))->not->toContain('$watch');
     });
 
-    it('ignores a deferred model while the box has focus, and follows a .live one', function () {
+    it('ignores a deferred model while the user types, and follows a .live one', function () {
         $deferred = domQuery(renderBlade('<atom:table.search wire:model="filters.search" />'), '//*[@data-atom-table-search]')[0];
         $live = domQuery(renderBlade('<atom:table.search wire:model.live.debounce.300ms="filters.search" />'), '//*[@data-atom-table-search]')[0];
 
         expect($deferred->getAttribute('x-data'))
-            ->toContain('!false && document.activeElement ===')
+            ->toContain('!false && this.typed')
             ->and($live->getAttribute('x-data'))
-            ->toContain('!true && document.activeElement ===');
+            ->toContain('!true && this.typed');
     });
+
+    it('sends nothing of its own on leaving when the model sends by itself', function (string $modifier) {
+        $wrapper = domQuery(renderBlade('<atom:table.search wire:model'.$modifier.'="filters.search" />'), '//*[@data-atom-table-search]')[0];
+
+        expect($wrapper->getAttribute('x-on:focusout'))->toBe('leaving($event)');
+    })->with(['.live', '.live.debounce.300ms', '.lazy']);
 
     it('takes its key from data-filter-key when there is no wire:model', function () {
         $wrapper = domQuery(
@@ -78,7 +87,8 @@ describe('filter bar', function () {
         )[0];
 
         expect($wrapper->getAttribute('x-data'))->toContain('filters.q')
-            ->and($wrapper->hasAttribute('x-on:table-filter:do-clear.window'))->toBeTrue();
+            ->and($wrapper->hasAttribute('x-on:table-filter:do-clear.window'))->toBeTrue()
+            ->and($wrapper->getAttribute('x-on:focusout'))->toContain('$wire.$refresh()');
     });
 
     it('stays a plain enter-to-refresh box without a binding', function () {
@@ -89,6 +99,8 @@ describe('filter bar', function () {
 
         expect($wrapper->hasAttribute('x-data'))->toBeFalse()
             ->and($wrapper->hasAttribute('x-init'))->toBeFalse()
+            ->and($wrapper->hasAttribute('x-on:focusout'))->toBeFalse()
+            ->and($wrapper->hasAttribute('x-on:input.capture'))->toBeFalse()
             ->and($wrapper->hasAttribute('x-on:table-filter:do-clear.window'))->toBeFalse()
             ->and($input->getAttribute('x-on:keyup.enter.prevent'))
             ->not->toContain('emit()')

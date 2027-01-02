@@ -94,13 +94,14 @@ test('a deferred search shows no chip while typing; leaving the box charts it', 
 
   await expect(searchChip(page)).toBeVisible()
   await expect(searchChip(page)).toContainText('cher')
-  // blur alone does not run the search: the rows wait for Enter or another request
-  await expect(rows(page)).toHaveCount(6)
+  // leaving runs the search, as Enter does (table-search-leave.spec.js)
+  await expect(rows(page)).toHaveCount(1)
 
   // emptying the box removes the chip again
   await box(page).fill('')
   await page.locator('body').click({ position: { x: 5, y: 400 } })
   await expect(searchChip(page)).toHaveCount(0)
+  await expect(rows(page)).toHaveCount(6)
 })
 
 test('a .live search shows its chip while typing, since the rows are filtering', async ({ page }) => {

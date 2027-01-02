@@ -49,7 +49,11 @@ x-data="{
          depend on. What hides a chip's x is backed by the guards in clear() and clearAll(), and by the controls' own do-clear handlers. --}}
     stamp: 0,
     observer: null,
+    {{-- The bar itself, kept from init. `$root` is looked up from whatever element is calling, and a chip's x is gone from the
+         page by the time the focus is put back, so read from it then `$root` is undefined. --}}
+    bar: null,
     init() {
+        this.bar = this.$root
         this.observer = new MutationObserver(() => this.stamp++)
         this.observer.observe(this.scope(), { subtree: true, attributes: true, attributeFilter: ['data-atom-disabled'] })
     },
@@ -74,7 +78,7 @@ x-data="{
          else the search. A control marks its root `data-atom-filter-key`. A closed "More filters" menu is laid out (its `flex`
          class beats the browser's display:none), so what is inside a closed popover counts as out of sight. --}}
     visible(el) { return !!el && el.getClientRects().length > 0 && el.checkVisibility?.() !== false && !el.closest('[popover]:not(:popover-open)') },
-    scope() { return this.$root.closest('[data-atom-table-toolbar]') ?? this.$root },
+    scope() { return this.bar.closest('[data-atom-table-toolbar]') ?? this.bar },
     controls() { return [...this.scope().querySelectorAll('[data-atom-filter-key]:not([data-atom-table-search])')] },
     reach(control) {
         const el = control?.querySelector('[data-atom-filter-chip-body], [data-atom-select-combobox], input, button')
@@ -88,7 +92,7 @@ x-data="{
 
         this.$dispatch('table-filter:do-clear', { key })
         this.refocus(() => this.reach([...this.scope().querySelectorAll('[data-atom-filter-key]')].find(el => el.dataset.atomFilterKey === key))
-            ?? [...this.$root.querySelectorAll('[data-atom-table-filter-chip]')].filter(chip => chip.dataset.chipKey !== key).map(chip => chip.querySelector('button')).find(el => this.visible(el))
+            ?? [...this.bar.querySelectorAll('[data-atom-table-filter-chip]')].filter(chip => chip.dataset.chipKey !== key).map(chip => chip.querySelector('button')).find(el => this.visible(el))
             ?? this.search())
     },
     clearAll() {

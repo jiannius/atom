@@ -41,7 +41,14 @@ $wireModel = $attributes->wire('model')->value();
 // user types, so the chip should follow them).
 $followsTyping = $wireModel && $attributes->wire('model')->hasModifier('live');
 
-$onEnter = ($filterKey ? 'emit(); ' : '')."\$dispatch('table-filter:changed'); \$wire.\$refresh()";
+// `.live` sends while the user types and `.lazy` on the change event: leaving the box must not send a second request.
+$modelSends = $followsTyping || ($wireModel && $attributes->wire('model')->hasModifier('lazy'));
+
+$refresh = "\$dispatch('table-filter:changed'); \$wire.\$refresh()";
+$onEnter = ($filterKey ? 'emit(); ' : '').$refresh;
+
+// Leaving the box applies what was typed, as Enter does, so the chip and the rows never disagree.
+$onLeave = $modelSends ? 'leaving($event)' : "if (leaving(\$event)) { $refresh }";
 @endphp
 
 <div
@@ -49,14 +56,18 @@ $onEnter = ($filterKey ? 'emit(); ' : '')."\$dispatch('table-filter:changed'); \
 @if ($filterKey)
 x-data="{
     unwatch: null,
+    {{-- what was last reported to the bar, and whether the user has typed since. `typed` is set in the capture phase: the watch
+         below runs straight after wire:model's own input listener, before a bubbling one. --}}
+    applied: '',
+    typed: false,
 @if ($wireModel)
     {{-- report only: no refresh and no 'changed', so it cannot loop back into a request.
          A method, not x-init: x-init runs its last expression, and $watch returns the
          function that stops it, so ending x-init on it would unwatch at once.
-         A deferred model is ignored while this box has focus: Enter and blur report it. --}}
+         A deferred model is ignored while the user is typing: Enter and leaving the box report it. --}}
     init () {
         this.unwatch = this.$wire.$watch(@js($wireModel), value => {
-            if (!@js($followsTyping) && document.activeElement === this.$root.querySelector('input')) {
+            if (!@js($followsTyping) && this.typed) {
                 return
             }
 
@@ -69,6 +80,8 @@ x-data="{
 @endif
     report (value) {
         value = String(value ?? '').trim()
+        this.applied = value
+        this.typed = false
 
         atom.tableFilter.set(this.$dispatch, @js($filterKey), @js($chipLabel), { operator: ':', display: value === '' ? null : value })
     },
@@ -76,9 +89,21 @@ x-data="{
         // $el is whichever element is calling (the input on Enter, the wrapper otherwise)
         this.report(this.$el.closest('[data-atom-table-search]').querySelector('input').value)
     },
+    {{-- Reports what the box holds and answers whether the user changed it since it was last applied. Focus going to the
+         input's own clear button, or the whole window losing focus, has not left the box. --}}
+    leaving (event) {
+        if (this.$root.contains(event.relatedTarget) || this.$root.contains(document.activeElement)) return false
+
+        const changed = this.typed && this.$root.querySelector('input').value.trim() !== this.applied
+
+        this.emit()
+
+        return changed
+    },
 }"
 x-init="$nextTick(() => emit())"
-x-on:change="emit()"
+x-on:input.capture="typed = true"
+x-on:focusout="{!! $onLeave !!}"
 x-on:table-filter:do-clear.window="
     if (atom.tableFilter.cleared($event, @js($filterKey))) {
         const input = $el.querySelector('input')
