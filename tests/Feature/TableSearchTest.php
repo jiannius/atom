@@ -81,6 +81,14 @@ describe('filter bar', function () {
         expect($wrapper->getAttribute('x-data'))->toContain('!false && this.typed');
     });
 
+    it('does not set a $parent model from the box, which Livewire cannot do from a child', function () {
+        $wrapper = domQuery(renderBlade('<atom:table.search wire:model="$parent.search" />'), '//*[@data-atom-table-search]')[0];
+
+        expect($wrapper->getAttribute('x-data'))->not->toContain('sync ()')
+            ->and($wrapper->getAttribute('x-on:focusout'))->not->toContain('sync()')->toContain('$wire.$refresh()')
+            ->and($wrapper->getAttribute('x-on:table-filter:do-clear.window'))->not->toContain('sync()');
+    });
+
     it('takes its key from data-filter-key when there is no wire:model', function () {
         $wrapper = domQuery(
             renderBlade('<atom:table.search data-filter-key="filters.q" />'),

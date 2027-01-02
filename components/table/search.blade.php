@@ -41,7 +41,10 @@ $wireModel = $attributes->wire('model')->value();
 // user types, so the chip should follow them). `.live.enter` is not that: it sends on Enter.
 $followsTyping = $wireModel && $attributes->wire('model')->hasModifier('live') && ! $attributes->wire('model')->hasModifier('enter');
 
-$refresh = ($wireModel ? 'sync(); ' : '')."\$dispatch('table-filter:changed'); \$wire.\$refresh()";
+// A `$parent.` model is not this component's to set: `$wire.$set` would write a `$parent` property on the child, a 500.
+$syncs = $wireModel && ! str_starts_with($wireModel, '$parent');
+
+$refresh = ($syncs ? 'sync(); ' : '')."\$dispatch('table-filter:changed'); \$wire.\$refresh()";
 
 // A bound box applies only an Enter that was pressed in it: the filter bar puts the focus back here while the Enter that
 // pressed a chip's x is still down, and its keyup would refresh a second time.
@@ -79,7 +82,7 @@ x-data="{
     box () {
         return this.$el.closest('[data-atom-table-search]').querySelector('input')
     },
-@if ($wireModel)
+@if ($syncs)
     {{-- hand the model what the box holds before a refresh: `.blur`, `.change` and `.enter` models get it late, and never
          get a clear. Compared trimmed, so a `.trim` model keeps its own value. --}}
     sync () {
@@ -114,7 +117,7 @@ x-data="{
 x-init="$nextTick(() => emit())"
 x-on:input.capture="typed = true"
 x-on:keydown.enter.capture="pressed = true"
-{{-- the input's own buttons (clear, copy) must not take the focus on a press: Safari gives a clicked button none, so the
+{{-- the input's own buttons (the clear one) must not take the focus on a press: Safari gives a clicked button none, so the
      box would look left, and the text being cleared would be applied --}}
 x-on:mousedown="if ($event.target.closest('button')) $event.preventDefault()"
 {{-- leaving applies what was typed, as Enter does. A `.live` model has reported it while it was typed, so nothing is left. --}}
