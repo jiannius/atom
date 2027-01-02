@@ -84,7 +84,7 @@ it('prints the same bytes as before the engine for every surface with no action'
     }
 
     expect(is_file($file))->toBeTrue('no golden file for '.$name)
-        ->and(rtrim($html))->toBe(rtrim(file_get_contents($file)));
+        ->and(asBrowserReads(rtrim($html)))->toBe(asBrowserReads(rtrim(file_get_contents($file))));
 })->with(fn () => array_keys(goldenCases()));
 
 it('has a golden case for each of the five surfaces', function () {

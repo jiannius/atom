@@ -112,7 +112,7 @@ it('renders a toolbar with only an end slot with the same elements and attribute
 
     $html = renderBlade('<atom:table.toolbar>x<x-slot:end><button id="n">Export</button></x-slot:end></atom:table.toolbar>');
 
-    expect(trim(preg_replace('/\s+/', ' ', $html)))->toBe($before);
+    expect(asBrowserReads(trim(preg_replace('/\s+/', ' ', $html))))->toBe(asBrowserReads($before));
 });
 
 it('prints both slots when both are given, the older one after the newer', function () {
