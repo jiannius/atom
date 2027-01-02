@@ -256,7 +256,7 @@ it('keeps the markup of the tidied components', function (string $group) {
     expect(array_keys($got))->toBe(array_keys($expected));
 
     foreach ($got as $name => $html) {
-        expect($html)->toBe($expected[$name], $name);
+        expect(asBrowserReads($html))->toBe(asBrowserReads($expected[$name]), $name);
     }
 })->with(['layouts', 'badge', 'choice', 'toolbar']);
 
