@@ -28,6 +28,13 @@ class TableSearchChipFixture extends Component
     /** Whether the search box binds with `.live` (the variant at /atom/e2e/table-search-chip-live). */
     public bool $live = false;
 
+    /**
+     * A variant of the search for one test, from `?mode=`: `clearable` (the input's own clear button), `lazy`
+     * (`wire:model.lazy`), `blur`, `enter`,
+     * `live-enter` and `trim` (the same modifiers), `unbound` (no binding at all), `inline` (the filter bar's inline chips).
+     */
+    public string $mode = '';
+
     /** @var array<int,array{name:string,status:string}> */
     public const ROWS = [
         ['name' => 'Apple', 'status' => 'fresh'],
@@ -51,6 +58,14 @@ class TableSearchChipFixture extends Component
             fn ($row) => (blank($this->search) || str_contains(strtolower($row['name']), strtolower($this->search)))
                 && (blank($this->status) || $row['status'] === $this->status),
         ));
+    }
+
+    /**
+     * Read the variant off the page URL; later requests keep it in the property.
+     */
+    public function mount(): void
+    {
+        $this->mode = (string) request()->query('mode', '');
     }
 
     /**
