@@ -16,7 +16,7 @@ $config = [
 ];
 @endphp
 
-<atom:modal name="atom-confirm" class="max-w-lg min-w-sm">
+<atom:modal name="atom-confirm" class="max-w-lg min-w-sm" data-atom-first-focus>
     <form
     x-data="{
         config: {},

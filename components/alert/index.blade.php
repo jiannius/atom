@@ -9,7 +9,7 @@ $config = [
 ];
 @endphp
 
-<atom:modal name="atom-alert" class="max-w-lg min-w-sm">
+<atom:modal name="atom-alert" class="max-w-lg min-w-sm" data-atom-first-focus>
     <div
     x-data="{
         config: {},
