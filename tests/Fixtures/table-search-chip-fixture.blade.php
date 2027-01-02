@@ -8,6 +8,14 @@
                     <atom:table.search wire:model.live.debounce.250ms="search" placeholder="Search fruit..." data-search />
                 @elseif ($mode === 'lazy')
                     <atom:table.search wire:model.lazy="search" placeholder="Search fruit..." data-search />
+                @elseif ($mode === 'blur')
+                    <atom:table.search wire:model.blur="search" placeholder="Search fruit..." data-search />
+                @elseif ($mode === 'enter')
+                    <atom:table.search wire:model.enter="search" placeholder="Search fruit..." data-search />
+                @elseif ($mode === 'live-enter')
+                    <atom:table.search wire:model.live.enter="search" placeholder="Search fruit..." data-search />
+                @elseif ($mode === 'trim')
+                    <atom:table.search wire:model.trim="search" placeholder="Search fruit..." data-search />
                 @elseif ($mode === 'unbound')
                     <atom:table.search placeholder="Search fruit..." data-search />
                 @else

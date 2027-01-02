@@ -31,7 +31,7 @@ describe('filter bar', function () {
             ->and($wrapper->getAttribute('x-init'))->toContain('emit()')
             ->and($wrapper->getAttribute('x-on:input.capture'))->toBe('typed = true')
             // leaving the box applies the search as Enter does; `change` is not listened to, Enter fires it too
-            ->and($wrapper->getAttribute('x-on:focusout'))->toBe("if (leaving(\$event)) { \$dispatch('table-filter:changed'); \$wire.\$refresh() }")
+            ->and($wrapper->getAttribute('x-on:focusout'))->toBe("if (leaving(\$event)) { sync(); \$dispatch('table-filter:changed'); \$wire.\$refresh() }")
             ->and($wrapper->hasAttribute('x-on:change'))->toBeFalse()
             ->and($wrapper->getAttribute('x-on:table-filter:do-clear.window'))
             ->toContain('atom.tableFilter.cleared(')
@@ -39,9 +39,10 @@ describe('filter bar', function () {
             ->toContain('$wire.$refresh()')
             ->toContain("new Event('input'")
             ->toContain('table-filter:changed')
-            // Enter reports the chip before it refreshes
+            // Enter reports the chip before it refreshes, if it was pressed in the box
+            ->and($wrapper->getAttribute('x-on:keydown.enter.capture'))->toBe('pressed = true')
             ->and($input->getAttribute('x-on:keyup.enter.prevent'))
-            ->toStartWith('emit();')
+            ->toStartWith('if (pressed) { pressed = false; emit(); sync(); ')
             ->toContain('$wire.$refresh()');
     });
 
@@ -74,11 +75,11 @@ describe('filter bar', function () {
             ->toContain('!true && this.typed');
     });
 
-    it('sends nothing of its own on leaving when the model sends by itself', function (string $modifier) {
-        $wrapper = domQuery(renderBlade('<atom:table.search wire:model'.$modifier.'="filters.search" />'), '//*[@data-atom-table-search]')[0];
+    it('treats a .live.enter model as one that has not sent what is typed', function () {
+        $wrapper = domQuery(renderBlade('<atom:table.search wire:model.live.enter="filters.search" />'), '//*[@data-atom-table-search]')[0];
 
-        expect($wrapper->getAttribute('x-on:focusout'))->toBe('leaving($event)');
-    })->with(['.live', '.live.debounce.300ms', '.lazy']);
+        expect($wrapper->getAttribute('x-data'))->toContain('!false && this.typed');
+    });
 
     it('takes its key from data-filter-key when there is no wire:model', function () {
         $wrapper = domQuery(
@@ -104,6 +105,8 @@ describe('filter bar', function () {
             ->and($wrapper->hasAttribute('x-on:table-filter:do-clear.window'))->toBeFalse()
             ->and($input->getAttribute('x-on:keyup.enter.prevent'))
             ->not->toContain('emit()')
+            ->not->toContain('pressed')
+            ->not->toContain('sync()')
             ->toContain('table-filter:changed')
             ->toContain('$wire.$refresh()')
             ->and($html)->not->toContain('atom.tableFilter');

@@ -156,7 +156,7 @@ test('leaving a .live search sends no extra refresh', async ({ page }) => {
   expect(seen.errors).toEqual([])
 })
 
-test('leaving a .lazy search sends the one request Livewire sends', async ({ page }) => {
+test("leaving a .lazy search sends one request, Livewire's own and the refresh together", async ({ page }) => {
   const seen = await open(page, '/atom/e2e/table-search-chip?mode=lazy')
 
   await type(page, 'ap')
@@ -167,6 +167,100 @@ test('leaving a .lazy search sends the one request Livewire sends', async ({ pag
   await settle(page)
   expect(seen.requests).toHaveLength(1)
   expect(seen.errors).toEqual([])
+})
+
+test('leaving a .lazy search tells the table its filters changed', async ({ page }) => {
+  const seen = await open(page, '/atom/e2e/table-search-chip?mode=lazy')
+
+  await type(page, 'ap')
+  await clickAway(page)
+  await settle(page)
+
+  expect(await seen.changed()).toBe(1)
+})
+
+for (const mode of ['blur', 'enter', 'live-enter']) {
+  test(`leaving a .${mode.replace('-', '.')} search applies it`, async ({ page }) => {
+    const seen = await open(page, `/atom/e2e/table-search-chip?mode=${mode}`)
+
+    await type(page, 'ap')
+    await clickAway(page)
+
+    await expect(rows(page)).toHaveCount(2)
+    await expect(searchChip(page)).toContainText('ap')
+    await settle(page)
+    expect(seen.requests).toHaveLength(1)
+    expect(seen.errors).toEqual([])
+  })
+
+  // these models never take a clear from the box on their own
+  test(`the search chip's x unfilters a .${mode.replace('-', '.')} search`, async ({ page }) => {
+    const seen = await open(page, `/atom/e2e/table-search-chip?mode=${mode}`)
+
+    await enter(page, 'ap')
+    await expect(rows(page)).toHaveCount(2)
+    await searchChip(page).getByRole('button').click()
+
+    await expect(rows(page)).toHaveCount(6)
+    await expect(chips(page)).toHaveCount(0)
+    expect(seen.errors).toEqual([])
+  })
+}
+
+test('Enter on a .blur search sends what the box holds', async ({ page }) => {
+  await open(page, '/atom/e2e/table-search-chip?mode=blur')
+
+  await enter(page, 'ap')
+
+  await expect(rows(page)).toHaveCount(2)
+})
+
+test('a .trim search keeps its trimmed value', async ({ page }) => {
+  const seen = await open(page, '/atom/e2e/table-search-chip?mode=trim')
+
+  // a key at a time: the box keeps the trailing space the model drops (fill() would not)
+  await box(page).click()
+  await box(page).pressSequentially('ap ')
+  await box(page).press('Enter')
+
+  await expect(rows(page)).toHaveCount(2)
+  await settle(page)
+  expect(seen.requests).toHaveLength(1)
+  expect(seen.requests[0].updates).toEqual({ search: 'ap' })
+})
+
+test("the input's clear button discards unapplied text without sending it", async ({ page }) => {
+  const seen = await open(page, '/atom/e2e/table-search-chip?mode=clearable')
+
+  await type(page, 'ap')
+  await page.getByRole('button', { name: 'Clear', exact: true }).click()
+  await expect(box(page)).toBeFocused()
+  await clickAway(page)
+  await settle(page)
+
+  expect(seen.requests).toHaveLength(0)
+  expect(await seen.changed()).toBe(0)
+  await expect(chips(page)).toHaveCount(0)
+  await expect(rows(page)).toHaveCount(6)
+})
+
+test("Enter on the search chip's x sends one refresh", async ({ page }) => {
+  const seen = await open(page)
+
+  await enter(page, 'ap')
+  await expect(rows(page)).toHaveCount(2)
+  await settle(page)
+  const sent = seen.requests.length
+
+  await searchChip(page).getByRole('button').focus()
+  // held long enough for the focus to be back in the box before the key comes up
+  await page.keyboard.press('Enter', { delay: 200 })
+
+  await expect(rows(page)).toHaveCount(6)
+  await expect(box(page)).toBeFocused()
+  await settle(page)
+  expect(seen.requests).toHaveLength(sent + 1)
+  expect(await seen.changed()).toBe(2)
 })
 
 test('Enter on a .lazy search sends one request, and leaving afterwards sends none', async ({ page }) => {

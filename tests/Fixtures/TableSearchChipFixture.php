@@ -30,7 +30,8 @@ class TableSearchChipFixture extends Component
 
     /**
      * A variant of the search for one test, from `?mode=`: `clearable` (the input's own clear button), `lazy`
-     * (`wire:model.lazy`), `unbound` (no binding at all), `inline` (the filter bar's inline chips).
+     * (`wire:model.lazy`), `blur`, `enter`,
+     * `live-enter` and `trim` (the same modifiers), `unbound` (no binding at all), `inline` (the filter bar's inline chips).
      */
     public string $mode = '';
 
