@@ -7,7 +7,8 @@
 @php
 $href = safe_url($href);
 $el = $href ? 'a' : 'button';
-$label = trim(strip_tags($slot->toHtml()));
+/* the text a reader sees, which the palette filters on: the slot's HTML is escaped already, and `merge()` escapes it again (#341) */
+$label = trim(html_entity_decode(strip_tags($slot->toHtml()), ENT_QUOTES | ENT_HTML5));
 $classes = Arr::toCssClasses([
     'flex w-full cursor-pointer items-center gap-2.5 rounded-nav px-2.5 min-h-control py-1 text-start text-sm',
     'text-fg focus-visible:-outline-offset-2',
