@@ -116,8 +116,9 @@ x-on:livewire:navigating.document="$root.open && (
 {{ $attributes->class($classes) }}>
     {{ $slot }}
 
-    {{-- After the content, so showModal() puts the focus on the first field or action rather than on this button (a ring on
-         the close button at every open); it is placed by `absolute`, so the order is the keyboard's alone. --}}
+    {{-- After the content, so showModal() puts the focus on the first field rather than on this button, and Tab from the
+         dialog (which holds the focus when an action comes first, see alpinejs/modal.js) reaches the content before it; it is
+         placed by `absolute`, so the order is the keyboard's alone. --}}
     @if ($closeable)
         <div class="absolute top-3 end-3">
             <button

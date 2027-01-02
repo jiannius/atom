@@ -179,7 +179,11 @@ if (!$attributes->wire('loading')->value()) {
         $merges = [...$merges, 'wire:loading.class' => 'is-loading'];
 
         if (!$attributes->wire('target')->value()) {
-            $merges = [...$merges, 'wire:target' => $attributes->wire('click')->value()];
+            /* The value is usually escaped already (`{{ }}`, a bound attribute) and `merge()` would escape it again (#331). Escaping here without
+               re-encoding what is encoded, and handing it over as an object, which `merge()` leaves alone, keeps it escaped exactly once. */
+            $target = $attributes->wire('click')->value();
+
+            $merges = [...$merges, 'wire:target' => is_string($target) ? new \Illuminate\Support\HtmlString(e($target, false)) : $target];
         }
     }
     else if ($type === 'submit') {

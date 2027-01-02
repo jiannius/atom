@@ -85,6 +85,15 @@ dialog[data-atom-lightbox]::backdrop {
     background: rgba(0, 0, 0, 0.8);
 }
 
+/* A modal holds the focus itself when its first control is a button or a link (alpinejs/modal.js). It is not a control, so no
+   ring is drawn round the panel. */
+dialog[data-atom-modal]:focus,
+dialog[data-atom-modal-slide]:focus,
+dialog[data-atom-modal-slide-left]:focus,
+dialog[data-atom-modal-slide-bottom]:focus {
+    outline: none;
+}
+
 dialog[data-atom-modal][data-open]::backdrop,
 dialog[data-atom-modal-slide][data-open]::backdrop,
 dialog[data-atom-modal-slide-left][data-open]::backdrop,

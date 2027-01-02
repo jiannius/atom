@@ -114,6 +114,8 @@ class E2EServiceProvider extends ServiceProvider
         Route::middleware('web')->get('/atom/e2e/select-xss', fn () => view('atom::e2e.select-xss'));
         Route::middleware('web')->get('/atom/e2e/select-sibling-sync', fn () => view('atom::e2e.select-sibling-sync'));
         Route::middleware('web')->get('/atom/e2e/select-stay-open', fn () => view('atom::e2e.select-stay-open'));
+        Route::middleware('web')->get('/atom/e2e/modal-focus', fn () => view('atom::e2e.modal-focus'));
+        Route::middleware('web')->get('/atom/e2e/command-label', fn () => view('atom::e2e.command-label'));
         Route::middleware('web')->get('/atom/e2e/modal-escape', fn () => view('atom::e2e.modal-escape'));
         Route::middleware('web')->get('/atom/e2e/modal-escape-layers', fn () => view('atom::e2e.modal-escape-layers'));
         Route::middleware('web')->get('/atom/e2e/modal-close-form', fn () => view('atom::e2e.modal-close-form'));

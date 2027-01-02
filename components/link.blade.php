@@ -20,11 +20,12 @@ $classes = Arr::toCssClasses([
     $icon || $iconSuffix ? 'inline-flex items-center gap-2' : '',
 ]);
 
+/* the slot's HTML is escaped already, and `merge()` escapes the label again: read it back as the text a reader sees (#341) */
 $merges = [
     'href' => $href,
     'rel' => $blocked ? null : $rel,
     'target' => $newtab && !$blocked ? '_blank' : null,
-    'aria-label' => strip_tags($slot->toHtml()),
+    'aria-label' => html_entity_decode(strip_tags($slot->toHtml()), ENT_QUOTES | ENT_HTML5),
 ];
 @endphp
 

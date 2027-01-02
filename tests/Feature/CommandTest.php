@@ -138,3 +138,23 @@ describe('command.group heading anchor', function () {
             ->and($html)->not->toContain('aria-labelledby');
     });
 });
+
+// #341: `data-label` is what the palette filters on, and was the slot's escaped HTML escaped again, so "tom's" found nothing
+describe('a command item\'s data-label', function () {
+    it('is the text a reader sees, escaped once', function (string $blade) {
+        $item = domQuery(renderBlade($blade, ['name' => "Tom's & co"]), '//*[@data-atom-command-item]')[0];
+
+        expect($item->getAttribute('data-label'))->toBe("Tom's & co");
+    })->with([
+        'an echoed name' => ['<atom:command.item>{{ $name }}</atom:command.item>'],
+        'on a link, typed in the template' => ['<atom:command.item href="/x">Tom\'s &amp; <b>co</b></atom:command.item>'],
+    ]);
+
+    it('lets nothing out of the attribute', function () {
+        $name = '"><script>alert(1)</script> <b onclick=x>';
+        $html = renderBlade('<atom:command.item>{{ $name }}</atom:command.item>', compact('name'));
+
+        expect(domQuery($html, '//script|//b'))->toBeEmpty()
+            ->and(domQuery($html, '//*[@data-atom-command-item]')[0]->getAttribute('data-label'))->toBe($name);
+    });
+});
