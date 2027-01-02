@@ -62,6 +62,21 @@ test('a custom select that comes first keeps the focus', async ({ page }) => {
   await expect(dialog(page, 'combobox').locator('[data-atom-select-combobox]')).toBeFocused()
 })
 
+for (const name of ['searchable', 'filter']) {
+  test(`a ${name === 'filter' ? 'searchable filter' : 'searchable select'} that comes first keeps the focus`, async ({ page }) => {
+    await open(page, name)
+    await expect(dialog(page, name).locator('button[aria-haspopup="listbox"]')).toBeFocused()
+  })
+}
+
+test('a table row with an href is a link, and is not focused either', async ({ page }) => {
+  await open(page, 'row')
+
+  await expect(dialog(page, 'row')).toBeFocused()
+  await page.keyboard.press('Enter')
+  expect(page.url()).not.toContain('#first-row')
+})
+
 test('an explicit autofocus keeps the focus, on a button too', async ({ page }) => {
   await open(page, 'autofocus')
   await expect(page.locator('#wanted')).toBeFocused()

@@ -1,7 +1,8 @@
 import dialog from '../helpers/dialog'
 
-// What Enter would run. A custom select's button (role="combobox") is a form field: Enter only opens its list.
-const ACTION = ':is(a, area, button, input[type=button], input[type=submit], input[type=reset], input[type=image], [role=button], [role=link]):not([role=combobox])'
+// What Enter would run: a button, a link, or a table row with an href. A custom select's trigger is a form field, Enter on it only
+// opens its list: it has role="combobox", or only aria-haspopup="listbox" when it is searchable.
+const ACTION = ':is(a, area, button, input[type=button], input[type=submit], input[type=reset], input[type=image], [role=button], [role=link], [data-atom-table-row][data-href]):not([role=combobox], [aria-haspopup=listbox])'
 
 export default (config) => {
     return {

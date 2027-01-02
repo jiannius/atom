@@ -1,7 +1,7 @@
 @php
 // Where the focus lands when a modal opens (#337): each modal is opened from its own button, by keyboard, so a second Enter
 // hits whatever took the focus. `window.ran` counts the actions that ran.
-$modals = ['actions', 'link', 'field', 'autofocus', 'text', 'combobox', 'slide'];
+$modals = ['actions', 'link', 'row', 'field', 'autofocus', 'text', 'combobox', 'searchable', 'filter', 'slide'];
 @endphp
 
 <atom:html title="E2E: modal focus" :vite="[]">
@@ -24,6 +24,15 @@ $modals = ['actions', 'link', 'field', 'autofocus', 'text', 'combobox', 'slide']
     <input id="after-link" aria-label="Name">
 </atom:modal>
 
+{{-- a row with an href is a link: Enter on it opens the page --}}
+<atom:modal name="row">
+    <table>
+        <tbody>
+            <atom:table.row href="#first-row"><td>Invoice</td></atom:table.row>
+        </tbody>
+    </table>
+</atom:modal>
+
 <atom:modal name="field">
     <input id="first-field" aria-label="Subject">
     <button type="button">Send</button>
@@ -42,6 +51,15 @@ $modals = ['actions', 'link', 'field', 'autofocus', 'text', 'combobox', 'slide']
 {{-- a custom select is a form field, although what takes the focus is a button --}}
 <atom:modal name="combobox">
     <atom:select variant="listbox" label="Status" :options="['Draft', 'Sent']"/>
+</atom:modal>
+
+{{-- with a search box the trigger has no role="combobox", and is a form field all the same --}}
+<atom:modal name="searchable">
+    <atom:select variant="listbox" searchable label="Status" :options="['Draft', 'Sent']"/>
+</atom:modal>
+
+<atom:modal name="filter">
+    <atom:select variant="filter" searchable label="Status" :options="['Draft', 'Sent']"/>
 </atom:modal>
 
 <atom:modal name="slide">
